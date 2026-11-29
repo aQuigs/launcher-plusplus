@@ -7,8 +7,8 @@ enum class IconPlace { Ring, OpenFolder, Elsewhere }
 sealed interface IconStyle {
     data object Plain : IconStyle
 
-    /** A warm white mark in the colors of a sunset over a neon coast, as [neonIcon] draws it. */
-    data object Neon : IconStyle
+    /** The inks of a sunset postcard, as [postcardIcon] prints it. */
+    data object Postcard : IconStyle
 
     /** An item with the app's mark at most [size] pixels across. */
     data class Item(val size: Int) : IconStyle
