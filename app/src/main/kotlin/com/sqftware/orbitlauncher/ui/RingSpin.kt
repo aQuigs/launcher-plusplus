@@ -32,6 +32,8 @@ import com.sqftware.orbitlauncher.domain.turnBetween
 import com.sqftware.orbitlauncher.domain.turnRate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -79,6 +81,11 @@ class RingSpin internal constructor(private val scope: CoroutineScope, private v
             }
             field = value
         }
+
+    private val releases = MutableSharedFlow<Any>(extraBufferCapacity = 1)
+
+    /** What was [spinning], each time a finger lets it go to coast. */
+    internal val letGos: SharedFlow<Any> = releases
 
     private var glide: Job? = null
 
@@ -196,6 +203,7 @@ class RingSpin internal constructor(private val scope: CoroutineScope, private v
                 crossing = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
             }
             crossing?.consume()
+            spinning?.let(releases::tryEmit)
             letGo(velocity.calculateVelocity().let { turnRate(at.x, at.y, it.x, it.y) }, tally)
         }
     }

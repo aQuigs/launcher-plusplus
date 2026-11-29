@@ -57,7 +57,7 @@ import kotlin.math.roundToInt
  * launches it, a double tap [clears][onClearBadge] what its badge holds of the notifications dismissed unread, a long
  * press opens its [menu], and a long press that goes on becomes a [drag]; its parent decides the size. Given a
  * [nameRoom], its name hangs under that size, outside it, so the slot keeps its place and the name moves and fades
- * with it.
+ * with it. Its face, not its badge or name, is drawn through [face].
  */
 @Composable
 fun AppIcon(
@@ -70,6 +70,7 @@ fun AppIcon(
     drag: AppDrag? = null,
     onClearBadge: ((AppEntry) -> Unit)? = null,
     nameRoom: (() -> NameRoom?)? = null,
+    face: Modifier = Modifier,
 ) {
     val presses = remember { MutableInteractionSource() }
 
@@ -79,7 +80,7 @@ fun AppIcon(
             .itemDrag(app, drag)
             .semantics { contentDescription = app.label.withUnread(unread.count) },
     ) {
-        AppFace(app, icon, Modifier.fillMaxSize(), presses)
+        AppFace(app, icon, Modifier.fillMaxSize().then(face), presses)
         menu?.content?.invoke(app)
         UnreadBadge(unread)
         nameRoom?.let { HangingName(app.label, it) }
