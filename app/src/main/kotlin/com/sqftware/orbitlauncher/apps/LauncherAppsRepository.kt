@@ -37,7 +37,7 @@ import com.sqftware.orbitlauncher.domain.request
 import com.sqftware.orbitlauncher.domain.ITEM_LAYER_SIZE
 import com.sqftware.orbitlauncher.domain.itemMark
 import com.sqftware.orbitlauncher.domain.itemSprite
-import com.sqftware.orbitlauncher.domain.postcardIcon
+import com.sqftware.orbitlauncher.domain.markIcon
 import com.sqftware.orbitlauncher.domain.RingPages
 import com.sqftware.orbitlauncher.domain.isStorable
 import com.sqftware.orbitlauncher.domain.sortedByLabel
@@ -87,7 +87,7 @@ class LauncherAppsRepository(private val context: Context) : AppRepository {
     }
 
     // A few at a time: each holds several images of its icon, and a collection asks for dozens at once.
-    private val postcardWork = Dispatchers.IO.limitedParallelism(4)
+    private val markWork = Dispatchers.IO.limitedParallelism(4)
 
     // One at a time and in order, so unpinning for an older home screen never lands after a newer one's.
     private val pinWork = Dispatchers.IO.limitedParallelism(1)
@@ -160,7 +160,7 @@ class LauncherAppsRepository(private val context: Context) : AppRepository {
         return icons[key] ?: icons.keep(drawn, key) {
             when (style) {
                 IconStyle.Plain -> draw(drawn.key) { density -> entryIcon(drawn, density) }
-                IconStyle.Postcard -> postcard(drawn)
+                IconStyle.Mark -> mark(drawn)
                 is IconStyle.Item -> marks[drawn]?.let { withContext(Dispatchers.IO) { itemSprite(it, style.size).toImageBitmap() } }
             }
         }
@@ -334,7 +334,7 @@ class LauncherAppsRepository(private val context: Context) : AppRepository {
         rendered(what, drawable) { it.toBitmap(size, size).asImageBitmap() }
     }
 
-    private suspend fun postcard(app: AppEntry): ImageBitmap? = withContext(postcardWork) {
+    private suspend fun mark(app: AppEntry): ImageBitmap? = withContext(markWork) {
         val size = activityManager.launcherLargeIconSize
         rendered(app.key, { density -> entryIcon(app, density) }) { icon ->
             val layers = if (icon is AdaptiveIconDrawable) {
@@ -344,7 +344,7 @@ class LauncherAppsRepository(private val context: Context) : AppRepository {
             } else {
                 icon.layers(size)
             }
-            postcardIcon(layers).toImageBitmap()
+            markIcon(layers).toImageBitmap()
         }
     }
 

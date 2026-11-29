@@ -96,6 +96,7 @@ import com.sqftware.orbitlauncher.domain.minimap.PaintedMap
 import com.sqftware.orbitlauncher.domain.suggestSetup
 import com.sqftware.orbitlauncher.domain.turnedPast
 import com.sqftware.orbitlauncher.ui.AppActions
+import com.sqftware.orbitlauncher.ui.DrawnIcon
 import com.sqftware.orbitlauncher.ui.HomePress
 import com.sqftware.orbitlauncher.ui.LauncherScreen
 import com.sqftware.orbitlauncher.ui.PinRequest
@@ -229,7 +230,10 @@ class MainActivity : ComponentActivity() {
                 val iconStyles = IconPlace.entries.associateWith { shownTheme.iconStyle(it, appIcons.of(shownTheme)) }
                 val actions = remember(appLists?.index ?: 0, iconStyles) {
                     AppActions(
-                        icon = { app, place -> repository.icon(app, iconStyles.getValue(place)) },
+                        icon = { app, place ->
+                            val style = iconStyles.getValue(place)
+                            repository.icon(app, style)?.let { DrawnIcon(it, style) }
+                        },
                         launch = {
                             clearBadge(it)
                             repository.launch(it)

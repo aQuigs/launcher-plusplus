@@ -10,6 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
@@ -19,12 +23,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.em
 import com.sqftware.orbitlauncher.domain.IconPlace
+import com.sqftware.orbitlauncher.domain.IconStyle
 import com.sqftware.orbitlauncher.domain.RingItem
 import com.sqftware.orbitlauncher.domain.WHEEL_TILE_TALL
 import com.sqftware.orbitlauncher.domain.WHEEL_TILE_WIDE
@@ -41,6 +50,7 @@ import com.sqftware.orbitlauncher.ui.theme.Condensed
 import com.sqftware.orbitlauncher.ui.theme.GtaHudColors
 import com.sqftware.orbitlauncher.ui.theme.HeadingDisc
 import com.sqftware.orbitlauncher.ui.theme.HeadingRing
+import com.sqftware.orbitlauncher.ui.theme.IconSky
 import com.sqftware.orbitlauncher.ui.theme.RingColors
 import com.sqftware.orbitlauncher.ui.theme.WantedLit
 import com.sqftware.orbitlauncher.ui.theme.WantedUnlit
@@ -62,6 +72,10 @@ private const val MAP_CORNER = 0.16f
 
 /** The most stars a wanted level has, as in the game. */
 private const val MAX_WANTED = 6
+
+/** The part of the screen's height the icons' sky comes down over the home ring, from its top to the dock. */
+private const val SKY_TOP = 0.4f
+private const val SKY_BOTTOM = 0.91f
 
 /** How tall a wanted star is, and the room between two. */
 private val STAR = 18.dp
@@ -105,6 +119,11 @@ object GtaArt : HudArt(GtaHud, drift = null) {
         val disc = super.iconGround()
         return if (LocalIconPlace.current == IconPlace.OpenFolder) Modifier.wheelTile().then(disc) else disc
     }
+
+    /** An app's mark over its part of one sky down the screen; an app's own icon, while the theme's are off, as it is. */
+    @Composable
+    override fun IconImage(icon: DrawnIcon, modifier: Modifier) =
+        super.IconImage(icon, if (icon.style == IconStyle.Mark) modifier.iconSky() else modifier)
 
     /** The wheel's middle: the folder's name, as the game names the weapon picked, coming in as its apps go out to their tiles. */
     @Composable
@@ -249,6 +268,21 @@ private fun starPath(radius: Float) = Path().apply {
         if (point == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y)
     }
     close()
+}
+
+/**
+ * The part of one sky down the screen that lies behind this. For the home ring and its folders it comes down from the
+ * ring's top to the dock, and elsewhere, where apps may fill the screen, all the way.
+ */
+@Composable
+private fun Modifier.iconSky(): Modifier {
+    val screen = LocalWindowInfo.current.containerSize.height
+    val (top, bottom) = if (LocalIconPlace.current == IconPlace.Elsewhere) 0f to 1f else SKY_TOP to SKY_BOTTOM
+    val sky = remember(screen, top, bottom) { Brush.verticalGradient(IconSky, screen * top, screen * bottom) }
+    var down by remember { mutableFloatStateOf(0f) }
+    return onGloballyPositioned { down = it.positionOnScreen().y }.drawBehind {
+        translate(top = -down) { drawRect(sky, Offset(0f, down), size) }
+    }
 }
 
 /** A closed folder's dark chip and its hairline, drawn on the whole item. */

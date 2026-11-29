@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.sqftware.orbitlauncher.domain.AppEntry
+import com.sqftware.orbitlauncher.domain.IconStyle
 
 object PinDialogTags {
     const val DIALOG = "pin_dialog"
@@ -31,7 +32,11 @@ fun PinDialog(request: PinRequest, onAdd: () -> Unit, onDismiss: () -> Unit) {
         verb = "Add",
         onConfirm = onAdd,
         onDismiss = onDismiss,
-        icon = { IconDisc(modifier = Modifier.size(48.dp)) { AppImage(request.shortcut, { _, _ -> request.icon() }, Modifier.fillMaxSize()) } },
+        icon = {
+            IconDisc(modifier = Modifier.size(48.dp)) {
+                AppImage(request.shortcut, { _, _ -> request.icon()?.let { DrawnIcon(it, IconStyle.Plain) } }, Modifier.fillMaxSize())
+            }
+        },
         modifier = Modifier.testTag(PinDialogTags.DIALOG),
     )
 }

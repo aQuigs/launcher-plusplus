@@ -79,7 +79,7 @@ internal fun safeZone(layer: Pixels): Pixels {
     return Pixels(side, side, IntArray(side * side) { i -> layer[from + i % side, from + i / side] })
 }
 
-private fun isNearlyEmpty(layer: Pixels) = layer.argb.count(::isOpaque) < layer.argb.size / 50
+internal fun isNearlyEmpty(layer: Pixels) = layer.argb.count(::isOpaque) < layer.argb.size / 50
 
 private fun isPlainLight(layer: Pixels): Boolean {
     val opaque = layer.argb.filter(::isOpaque)
@@ -240,7 +240,7 @@ private fun posterize(item: Pixels, colours: Int) {
     }
 }
 
-private val CHANNELS = listOf(::red, ::green, ::blue)
+internal val CHANNELS = listOf(::red, ::green, ::blue)
 
 private const val SHADOW = 0xFF302020.toInt()
 
@@ -267,4 +267,4 @@ private fun neighbours(pixels: Pixels, i: Int): List<Int?> {
     }
 }
 
-private fun distance(c: Int, d: Int) = abs(red(c) - red(d)) + abs(green(c) - green(d)) + abs(blue(c) - blue(d))
+internal fun distance(c: Int, d: Int) = abs(red(c) - red(d)) + abs(green(c) - green(d)) + abs(blue(c) - blue(d))

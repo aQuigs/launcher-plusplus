@@ -25,7 +25,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.ClipOp
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.Layout
@@ -254,11 +253,11 @@ private fun OwnImage(app: AppEntry, icon: IconLoader, modifier: Modifier) {
     // Handed another app, as a folder's preview is when an app leaves it, the cell must not keep showing the old one; asked
     // again for the same app, it keeps showing the icon it has until the new one is drawn.
     val place = LocalIconPlace.current
-    val bitmap by key(app.key) {
-        produceState<ImageBitmap?>(null, icon, place) { value = icon(app, place) ?: value }
+    val drawn by key(app.key) {
+        produceState<DrawnIcon?>(null, icon, place) { value = icon(app, place) ?: value }
     }
 
     Box(modifier) {
-        bitmap?.let { LocalThemeArt.current.IconImage(it, Modifier.fillMaxSize()) }
+        drawn?.let { LocalThemeArt.current.IconImage(it, Modifier.fillMaxSize()) }
     }
 }

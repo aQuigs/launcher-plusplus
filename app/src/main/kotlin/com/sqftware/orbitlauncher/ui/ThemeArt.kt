@@ -119,9 +119,9 @@ interface ThemeArt {
     val iconShape: Shape?
         get() = CircleShape
 
-    /** An icon's [bitmap] in its square: by default filling it, scaled smoothly. */
+    /** An [icon]'s image in its square: by default filling it, scaled smoothly. */
     @Composable
-    fun IconImage(bitmap: ImageBitmap, modifier: Modifier) = Image(bitmap, contentDescription = null, modifier = modifier)
+    fun IconImage(icon: DrawnIcon, modifier: Modifier) = Image(icon.bitmap, contentDescription = null, modifier = modifier)
 
     /** The badge for [unread] notifications, placed over an icon's corner by [modifier]: by default a bubble. */
     @Composable
