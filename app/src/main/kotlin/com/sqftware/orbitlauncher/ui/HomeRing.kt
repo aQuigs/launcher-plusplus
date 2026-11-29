@@ -28,6 +28,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
@@ -72,6 +73,7 @@ import com.sqftware.orbitlauncher.domain.HomePlace
 import com.sqftware.orbitlauncher.domain.IconPlace
 import com.sqftware.orbitlauncher.domain.NameRoom
 import com.sqftware.orbitlauncher.domain.RingItem
+import com.sqftware.orbitlauncher.domain.TomatoTurns
 import com.sqftware.orbitlauncher.domain.UnreadCounts
 import com.sqftware.orbitlauncher.domain.folderSlotOffset
 import com.sqftware.orbitlauncher.domain.openFolderRadius
@@ -80,6 +82,8 @@ import com.sqftware.orbitlauncher.domain.ringSlotOffset
 import com.sqftware.orbitlauncher.domain.rooms
 import com.sqftware.orbitlauncher.ui.theme.LocalRingColors
 import com.sqftware.orbitlauncher.ui.theme.legible
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -114,6 +118,9 @@ private const val FAST_TURN_MILLIS = 60_000
 
 /** How long what it turns slowly (Space's sky) takes to turn once: slower, so it seems farther off. */
 private const val SLOW_TURN_MILLIS = 600_000
+
+/** How long an app stays a tomato: through the coast and a little after. */
+private const val TOMATO_MILLIS = 6_000L
 
 /** How long an open folder's planet takes to reach the centre, and to go back to its slot. */
 private const val SPREAD_MILLIS = 380
@@ -174,7 +181,8 @@ class RingHint(val label: String, val onTap: () -> Unit)
  * still found, and [dockSlot] where the dock shows a folder, in root coordinates, so its planet leaves from there and
  * goes back there. With [names], each app on the ring and in the open folder, and each folder the user named, has its
  * name under it, kept clear of its neighbours, the emblem and the ring's box. The ring, or an open folder once its apps
- * are out, shows turned as far as [spin] says, which spins it only while nothing is on the move.
+ * are out, shows turned as far as [spin] says, which spins it only while nothing is on the move. Now and then a spin of the
+ * ring turns one of its apps into a cherry tomato for a few seconds.
  */
 @Composable
 fun HomeRing(
@@ -266,6 +274,17 @@ fun HomeRing(
         making != null -> making
         else -> moving.shown(ring) + listOfNotNull(held?.let(RingItem::App))
     }
+    // By its tag, so the tomato stays the same app if the ring changes meanwhile.
+    val tomatoes = remember { TomatoTurns() }
+    var tomato by remember { mutableStateOf<String?>(null) }
+    val apps by rememberUpdatedState(ring.filterIsInstance<RingItem.App>())
+    LaunchedEffect(spin) {
+        spin.letGos.collectLatest { spun ->
+            tomato = if (spun == HomePlace.Ring) tomatoes.spun(apps)?.tag else null
+            delay(TOMATO_MILLIS)
+            tomato = null
+        }
+    }
     val landsAt = arrival?.to ?: moving?.at
     // The ring spins, or an open folder once its apps are all out, while nothing else moves their items.
     val spins = (centred == null || openFolder != null && !spreadingOut) &&
@@ -312,7 +331,8 @@ fun HomeRing(
                         Modifier.layoutId(Part.Held).alpha(0f)
                     }
                     CompositionLocalProvider(LocalIconPlace provides if (openFolder != null) IconPlace.OpenFolder else IconPlace.Ring) {
-                        SlotIcon(item, icon, onLaunch, onOpenFolder, slot, appMenu, folderMenu, unread, rearrange?.drag(index), onClearBadge, nameRoom(item))
+                        val face = if (openFolder == null && item.tag == tomato) Modifier.tomato() else Modifier
+                        SlotIcon(item, icon, onLaunch, onOpenFolder, slot, appMenu, folderMenu, unread, rearrange?.drag(index), onClearBadge, nameRoom(item), face)
                     }
                 }
             }

@@ -257,7 +257,7 @@ internal fun FolderPreviews(apps: List<AppEntry>, icon: IconLoader, modifier: Mo
  * What a slot on the ring or in the dock shows: [item] as an app, launched by a tap and wearing its [unread] count, or as
  * a folder, opened by a tap and wearing its apps' sum. A long press opens the app's [menu] or the folder's [folderMenu],
  * and one that goes on becomes a [drag]. Given a [nameRoom], an app's name, or the name the user gave a folder, hangs
- * under it.
+ * under it. An app's face is drawn through [face].
  */
 @Composable
 internal fun SlotIcon(
@@ -272,9 +272,10 @@ internal fun SlotIcon(
     drag: ItemDrag<Any?>?,
     onClearBadge: ((AppEntry) -> Unit)? = null,
     nameRoom: (() -> NameRoom?)? = null,
+    face: Modifier = Modifier,
 ) {
     when (item) {
-        is RingItem.App -> AppIcon(item.app, icon, onLaunch, modifier, menu, unread.badge(item.app), drag, onClearBadge, nameRoom)
+        is RingItem.App -> AppIcon(item.app, icon, onLaunch, modifier, menu, unread.badge(item.app), drag, onClearBadge, nameRoom, face)
         is RingItem.Folder -> FolderIcon(item, icon, onOpenFolder, modifier, folderMenu, unread.badge(item.apps), drag, nameRoom)
     }
 }

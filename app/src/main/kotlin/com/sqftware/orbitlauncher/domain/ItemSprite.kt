@@ -73,16 +73,16 @@ fun itemMark(icon: IconLayers): Pixels {
 }
 
 // The system masks an adaptive icon to its middle 72 of 108 units; the mark itself keeps within the middle 66.
-private fun safeZone(layer: Pixels): Pixels {
+internal fun safeZone(layer: Pixels): Pixels {
     val side = (layer.width * 72 / 108f).roundToInt()
     val from = (layer.width - side) / 2
     return Pixels(side, side, IntArray(side * side) { i -> layer[from + i % side, from + i / side] })
 }
 
-private fun isNearlyEmpty(layer: Pixels) = layer.argb.count { alpha(it) >= 128 } < layer.argb.size / 50
+internal fun isNearlyEmpty(layer: Pixels) = layer.argb.count(::isOpaque) < layer.argb.size / 50
 
 private fun isPlainLight(layer: Pixels): Boolean {
-    val opaque = layer.argb.filter { alpha(it) >= 128 }
+    val opaque = layer.argb.filter(::isOpaque)
     if (opaque.size < layer.argb.size / 2) return false
     return opaque.count { luma(it) > 200 } >= opaque.size * 0.9
 }
@@ -267,4 +267,4 @@ private fun neighbours(pixels: Pixels, i: Int): List<Int?> {
     }
 }
 
-private fun distance(c: Int, d: Int) = abs(red(c) - red(d)) + abs(green(c) - green(d)) + abs(blue(c) - blue(d))
+internal fun distance(c: Int, d: Int) = abs(red(c) - red(d)) + abs(green(c) - green(d)) + abs(blue(c) - blue(d))

@@ -30,11 +30,14 @@ import com.sqftware.orbitlauncher.domain.AppCategory
 import com.sqftware.orbitlauncher.domain.AppEntry
 import com.sqftware.orbitlauncher.domain.AppShortcut
 import com.sqftware.orbitlauncher.domain.EntryKind
+import com.sqftware.orbitlauncher.domain.IconLayers
 import com.sqftware.orbitlauncher.domain.IconStyle
+import com.sqftware.orbitlauncher.domain.Pixels
 import com.sqftware.orbitlauncher.domain.request
 import com.sqftware.orbitlauncher.domain.ITEM_LAYER_SIZE
 import com.sqftware.orbitlauncher.domain.itemMark
 import com.sqftware.orbitlauncher.domain.itemSprite
+import com.sqftware.orbitlauncher.domain.neonIcon
 import com.sqftware.orbitlauncher.domain.RingPages
 import com.sqftware.orbitlauncher.domain.isStorable
 import com.sqftware.orbitlauncher.domain.sortedByLabel
@@ -82,6 +85,9 @@ class LauncherAppsRepository(private val context: Context) : AppRepository {
     private val marks = ItemMarks(MARK_CACHE_APPS) { app ->
         rendered(app.key, { density -> entryIcon(app, density) }) { itemMark(it.layers(ITEM_LAYER_SIZE)) }
     }
+
+    // A few at a time: each holds several images of its icon, and a collection asks for dozens at once.
+    private val neonWork = Dispatchers.IO.limitedParallelism(4)
 
     // One at a time and in order, so unpinning for an older home screen never lands after a newer one's.
     private val pinWork = Dispatchers.IO.limitedParallelism(1)
@@ -154,6 +160,7 @@ class LauncherAppsRepository(private val context: Context) : AppRepository {
         return icons[key] ?: icons.keep(drawn, key) {
             when (style) {
                 IconStyle.Plain -> draw(drawn.key) { density -> entryIcon(drawn, density) }
+                IconStyle.Neon -> neon(drawn)
                 is IconStyle.Item -> marks[drawn]?.let { withContext(Dispatchers.IO) { itemSprite(it, style.size).toImageBitmap() } }
             }
         }
@@ -325,6 +332,20 @@ class LauncherAppsRepository(private val context: Context) : AppRepository {
     private suspend fun draw(what: String, drawable: (density: Int) -> Drawable?): ImageBitmap? = withContext(Dispatchers.IO) {
         val size = activityManager.launcherLargeIconSize
         rendered(what, drawable) { it.toBitmap(size, size).asImageBitmap() }
+    }
+
+    private suspend fun neon(app: AppEntry): ImageBitmap? = withContext(neonWork) {
+        val size = activityManager.launcherLargeIconSize
+        rendered(app.key, { density -> entryIcon(app, density) }) { icon ->
+            val layers = if (icon is AdaptiveIconDrawable) {
+                // What shows of one is the middle two thirds of its canvas, which one with no background has too.
+                val canvas = size * 3 / 2
+                icon.layers(canvas).let { IconLayers(it.foreground, it.background ?: Pixels(canvas, canvas)) }
+            } else {
+                icon.layers(size)
+            }
+            neonIcon(layers).toImageBitmap()
+        }
     }
 
     private fun <T> rendered(what: String, drawable: (density: Int) -> Drawable?, render: (Drawable) -> T): T? = try {
