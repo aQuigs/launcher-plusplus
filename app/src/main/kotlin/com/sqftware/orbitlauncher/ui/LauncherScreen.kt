@@ -80,6 +80,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sqftware.orbitlauncher.apps.WorldMap
 import com.sqftware.orbitlauncher.domain.AppEntry
+import com.sqftware.orbitlauncher.domain.AppIconPicks
+import com.sqftware.orbitlauncher.domain.AppIcons
 import com.sqftware.orbitlauncher.domain.AppOption
 import com.sqftware.orbitlauncher.domain.AppSettings
 import com.sqftware.orbitlauncher.domain.AppShortcut
@@ -174,6 +176,7 @@ object LauncherTags {
 }
 
 const val AUTO_SET_UP = "Auto set up"
+const val THEMED_ICONS = "Themed icons"
 const val SHOW_WHERE_I_AM = "Show where I am"
 const val MAP_DATA_CREDIT = "Map data © OpenStreetMap"
 
@@ -259,7 +262,8 @@ data class HomePress(val launcherInFront: Boolean)
  * hours and flip it ([onTwentyFourHourChange]), show the [theme] shown, the one in use unless one is being tried on the
  * home page ([previewing]), and try others there ([onPreviewThemeChange]) until one is used ([onThemeChange]) or the try is
  * closed, show the theme's own pick of the [folderLooks] and choose another of its looks ([onFolderLooksChange]), and
- * while trying it pick among its [colourways] ([onColourwaysChange]),
+ * while trying it pick among its [colourways] ([onColourwaysChange]), show whether a theme that draws apps' icons its own
+ * way does and flip it ([appIcons], [onAppIconsChange]),
  * show whether what the theme moves on its own (the planets and the emblem, the gears, the weather) moves and flip it ([ambientMotion],
  * [onAmbientMotionChange]) and tell whether it moves in sight ([onAmbientInSightChange]), show whether the ring names its apps and flip it ([appNames], [onAppNamesChange]), show whether a drag round the ring spins it and flip it ([ringSpin], [onRingSpinChange]), show the [spinStats] that every spin of the ring or a folder adds to ([onSpin], which says what records it beat and milestones it passed, each told in a toast, [onToast]), show whether the launcher comes back on the home page and flip it ([homeOnReturn], [onHomeOnReturnChange]), show whether the launcher checks for its own updates and flip it ([onCheckForUpdatesChange]), show whether the minimap shows where the user is and flip it ([whereIAm], [onShowWhereIAmChange]) and open the licence of its data ([onOpenMapLicence]), with the [minimap], the [madeUpMap] shown without one, and the phone's [heading] read where they are drawn, keep the [journal] of the user's travels ([onJournalChange]),
  * offer the theme's scene, if it has one, and hand over how to draw it as the wallpaper ([onSetWallpaper]) once a dialog has asked,
@@ -300,6 +304,8 @@ fun LauncherScreen(
     onFolderLooksChange: (FolderLooks) -> Unit,
     colourways: Colourways,
     onColourwaysChange: (Colourways) -> Unit,
+    appIcons: AppIconPicks,
+    onAppIconsChange: (AppIconPicks) -> Unit,
     ambientMotion: Boolean,
     onAmbientMotionChange: (Boolean) -> Unit,
     appNames: Boolean,
@@ -420,6 +426,8 @@ fun LauncherScreen(
     val folderLook = folderLooks.of(theme)
     val latestFolderLook by rememberUpdatedState(folderLook)
     fun changeFolderLook(look: FolderLook) = onFolderLooksChange(folderLooks.with(theme, look))
+    val latestAppIcons by rememberUpdatedState(appIcons)
+    val latestOnAppIconsChange by rememberUpdatedState(onAppIconsChange)
     val latestAmbientMotion by rememberUpdatedState(ambientMotion)
     val latestOnAmbientMotionChange by rememberUpdatedState(onAmbientMotionChange)
     val latestAppNames by rememberUpdatedState(appNames)
@@ -1316,6 +1324,9 @@ fun LauncherScreen(
                                 },
                                 MenuRow("Folder look", end = RowEnd.Value(latestFolderLook.label)) { choosingLook = true }
                                     .takeIf { latestTheme.choosesFolderLook },
+                                toggleRow(THEMED_ICONS, latestAppIcons.of(latestTheme) == AppIcons.Themed) {
+                                    latestOnAppIconsChange(latestAppIcons.with(latestTheme, if (it) AppIcons.Themed else AppIcons.Own))
+                                }.takeIf { latestTheme.drawsIcons },
                                 MenuRow("Showcase wallpaper") { showingWallpaper = true },
                                 LocalThemeArt.current.scene?.let { MenuRow("Use the ${it.name} as wallpaper") { confirmingScene = true } },
                             ),

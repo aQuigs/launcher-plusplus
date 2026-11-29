@@ -35,6 +35,17 @@ class ThemeTest {
     }
 
     @Test
+    fun `a theme that draws icons its own way does until its own icons are picked, and no other changes`() {
+        assertEquals(listOf(Theme.OldSchool, Theme.Gta), Theme.entries.filter(Theme::drawsIcons))
+
+        val picks = AppIconPicks().with(Theme.Gta, AppIcons.Own)
+        assertEquals(IconStyle.Plain, Theme.Gta.iconStyle(IconPlace.Ring, picks.of(Theme.Gta)))
+        assertEquals(IconStyle.Neon, Theme.Gta.iconStyle(IconPlace.Ring, AppIconPicks().of(Theme.Gta)))
+        assertEquals(IconStyle.Item(22), Theme.OldSchool.iconStyle(IconPlace.Ring, picks.of(Theme.OldSchool)))
+        assertEquals(IconStyle.Plain, Theme.Space.iconStyle(IconPlace.Ring, picks.of(Theme.Space)))
+    }
+
+    @Test
     fun `night falls at seven in the evening and ends at six in the morning`() {
         assertTrue(!isNight(6 * 60))
         assertTrue(!isNight(19 * 60 - 1))

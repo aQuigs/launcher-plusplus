@@ -88,6 +88,8 @@ import com.sqftware.orbitlauncher.domain.CollectionKind.NewApps
 import com.sqftware.orbitlauncher.domain.CollectionPages
 import com.sqftware.orbitlauncher.domain.CollectionsPage
 import com.sqftware.orbitlauncher.domain.Colourway
+import com.sqftware.orbitlauncher.domain.AppIconPicks
+import com.sqftware.orbitlauncher.domain.AppIcons
 import com.sqftware.orbitlauncher.domain.Colourways
 import com.sqftware.orbitlauncher.domain.DrawerStyle
 import com.sqftware.orbitlauncher.domain.EntryKind
@@ -172,6 +174,7 @@ class LauncherScreenTest {
     private var previewTheme by mutableStateOf<Theme?>(null)
     private var folderLooks by mutableStateOf(FolderLooks().with(Theme.Space, FolderLook.SolarSystem))
     private var colourways by mutableStateOf(Colourways())
+    private var appIcons by mutableStateOf(AppIconPicks())
     private var folderLook: FolderLook
         get() = folderLooks.of(previewTheme ?: theme)
         set(look) {
@@ -324,6 +327,8 @@ class LauncherScreenTest {
             onFolderLooksChange = { folderLooks = it },
             colourways = colourways,
             onColourwaysChange = { colourways = it },
+            appIcons = appIcons,
+            onAppIconsChange = { appIcons = it },
             ambientMotion = ambientMotion,
             onAmbientMotionChange = { ambientMotion = it },
             appNames = appNames,
@@ -2405,6 +2410,30 @@ class LauncherScreenTest {
         compose.runOnIdle { assertEquals(WhereIAm.Shown, whereIAm) }
         compose.longPressEmptyHomeSpace()
         compose.onNode(row).assertIsOn()
+    }
+
+    @Test
+    fun theLauncherMenusThemedIconsRowFlipsItForTheThemeInUseAlone() {
+        theme = Theme.Gta
+        show()
+        compose.longPressEmptyHomeSpace()
+        compose.onNodeWithText(THEMED_ICONS).assertIsOn().performClick()
+
+        compose.runOnIdle {
+            assertEquals(AppIcons.Own, appIcons.of(Theme.Gta))
+            assertEquals(AppIcons.Themed, appIcons.of(Theme.OldSchool))
+        }
+        compose.longPressEmptyHomeSpace()
+        compose.onNodeWithText(THEMED_ICONS).assertIsOff()
+    }
+
+    @Test
+    fun aThemeThatLeavesIconsAloneHasNoThemedIconsRow() {
+        theme = Theme.Space
+        show()
+        compose.longPressEmptyHomeSpace()
+
+        compose.onNodeWithText(THEMED_ICONS).assertDoesNotExist()
     }
 
     @Test
