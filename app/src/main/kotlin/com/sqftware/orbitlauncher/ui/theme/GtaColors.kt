@@ -64,6 +64,9 @@ val SunPink = Color(0xFFFF3D8B)
 val SunHalo = Color(0xFFFF5C9A).copy(alpha = 0.35f)
 val StarGlint = Color(0xFFFFF4FA).copy(alpha = 0.7f)
 
+/** The sky down the screen that apps' marks are cut from, from the violet overhead to the orange over the sea. */
+val IconSky = listOf(Color(0xFF4A1D9A), Color(0xFF9A25A6), Color(0xFFF03A93), Color(0xFFFB5F6B), Color(0xFFF5793F), Color(0xFFEE8A1F))
+
 /** The sea from the horizon in, the sun's glitter on it, and the palms and shore black against it all. */
 val SunsetSea = listOf(Color(0xFF3A1258), Color(0xFF080318))
 val SunGlitter = Color(0xFFFF7AA8)

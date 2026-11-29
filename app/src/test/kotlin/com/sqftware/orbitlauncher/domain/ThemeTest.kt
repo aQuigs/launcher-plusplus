@@ -40,7 +40,7 @@ class ThemeTest {
 
         val picks = AppIconPicks().with(Theme.Gta, AppIcons.Own)
         assertEquals(IconStyle.Plain, Theme.Gta.iconStyle(IconPlace.Ring, picks.of(Theme.Gta)))
-        assertEquals(IconStyle.Postcard, Theme.Gta.iconStyle(IconPlace.Ring, AppIconPicks().of(Theme.Gta)))
+        assertEquals(IconStyle.Mark, Theme.Gta.iconStyle(IconPlace.Ring, AppIconPicks().of(Theme.Gta)))
         assertEquals(IconStyle.Item(22), Theme.OldSchool.iconStyle(IconPlace.Ring, picks.of(Theme.OldSchool)))
         assertEquals(IconStyle.Plain, Theme.Space.iconStyle(IconPlace.Ring, picks.of(Theme.Space)))
     }
