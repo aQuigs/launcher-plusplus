@@ -67,7 +67,7 @@ enum class Theme(
         "GTA",
         listOf(FolderLook.WeaponWheel),
         listOf(Colourway.Vice),
-        iconStyles = { IconStyle.Neon },
+        iconStyles = { IconStyle.Postcard },
         mapStyle = MapStyle.Gta,
         keepsJournal = true,
         nightMapStyle = MapStyle.GtaNight,
