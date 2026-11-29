@@ -100,6 +100,7 @@ import com.sqftware.orbitlauncher.domain.GridPages
 import com.sqftware.orbitlauncher.domain.HomeApps
 import com.sqftware.orbitlauncher.domain.HomePlace
 import com.sqftware.orbitlauncher.domain.HostedWidget
+import com.sqftware.orbitlauncher.domain.IconPlace
 import com.sqftware.orbitlauncher.domain.LauncherPage
 import com.sqftware.orbitlauncher.domain.PageKind
 import com.sqftware.orbitlauncher.domain.PageLayout
@@ -136,6 +137,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 
 private const val FOLD_TARGET = "Drop to put in a folder"
@@ -254,8 +256,13 @@ class LauncherScreenTest {
     private var art by mutableStateOf<ThemeArt>(SpaceArt)
     private var restarts = 0
     private var resets = 0
+    private val iconsAsked = CopyOnWriteArrayList<Pair<AppEntry, IconPlace>>()
+
     private val actions = AppActions(
-        icon = { _, _ -> null },
+        icon = { app, place ->
+            iconsAsked += app to place
+            null
+        },
         launch = launched::add,
         clearBadge = {},
         shortcuts = {
@@ -1289,7 +1296,11 @@ class LauncherScreenTest {
         homeApps = HomeApps(ring = ringOf(pair))
         show()
 
+        iconsAsked.clear()
         compose.ringSlot(pair).performTouchInput { longClick() }
+        compose.onNodeWithText("Open Mail").assertIsDisplayed()
+        // In the menu an icon is not on the ring, where a theme may frame it.
+        assertEquals(setOf(mail to IconPlace.Elsewhere, asking to IconPlace.Elsewhere), iconsAsked.toSet())
         compose.onNodeWithText("Open Mail").performClick()
         compose.appOptionsMenu().assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(mail), launched) }
@@ -3864,6 +3875,19 @@ class LauncherScreenTest {
 
         compose.onNodeWithTag(GridTags.FOLDER_DIALOG).assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(clock), launched) }
+    }
+
+    @Test
+    fun openingOneOfAPairAloneFromAGridFolderClosesTheFolder() {
+        val pair = pairOf(clock, mail)!!
+        showGrid(mapOf(-2 to folderOf(pair, clock)), listOf(cell(-2, 0, 0)))
+
+        compose.onNode(hasContentDescription("Folder, 2 apps") and hasAnyAncestor(hasTestTag(LauncherTags.page(grid)))).performClick()
+        compose.onNode(hasContentDescription(pair.label) and hasAnyAncestor(hasTestTag(GridTags.folderApp(pair)))).performTouchInput { longClick() }
+        compose.onNodeWithText("Open Mail").performClick()
+
+        compose.onNodeWithTag(GridTags.FOLDER_DIALOG).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(mail), launched) }
     }
 
     @Test

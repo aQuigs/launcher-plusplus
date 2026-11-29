@@ -18,14 +18,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import com.sqftware.orbitlauncher.domain.IconPlace
 import com.sqftware.orbitlauncher.ui.theme.Ground
 import com.sqftware.orbitlauncher.ui.theme.LocalBoxColors
 import com.sqftware.orbitlauncher.ui.theme.LocalGround
 import com.sqftware.orbitlauncher.ui.theme.LocalTonalEdge
 
-/** [content] composed on [ground], for the boxes and buttons in it to take their look from. */
+/**
+ * [content] composed on [ground], for the boxes and buttons in it to take their look from. An icon in it sits on that
+ * ground, whatever icon a pop-up was opened from.
+ */
 @Composable
-fun OnGround(ground: Ground, content: @Composable () -> Unit) = CompositionLocalProvider(LocalGround provides ground, content = content)
+fun OnGround(ground: Ground, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalGround provides ground, LocalIconPlace provides IconPlace.Elsewhere, content = content)
 
 /**
  * A box on the ground it is composed on: a card, a tile, a setting's group, a strip. Its fill is that ground's, the lit one

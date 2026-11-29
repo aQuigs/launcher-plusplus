@@ -158,7 +158,8 @@ private val AppOption.label
     }
 
 private fun AppOption.icon(appIcon: IconLoader): @Composable () -> Unit = when (this) {
-    is AppOption.OpenAlone -> ({ AppFace(member, appIcon, Modifier.size(MENU_ICON_SIZE)) })
+    // Without an AppFace's marks, which would cover an icon this small.
+    is AppOption.OpenAlone -> ({ IconDisc(modifier = Modifier.size(MENU_ICON_SIZE)) { AppImage(member, appIcon, Modifier.fillMaxSize()) } })
     is AppOption.Remove -> glyph(Icons.Default.Close)
     AppOption.NewFolder -> glyph(FolderGlyph)
     is AppOption.RemoveFromCard, is AppOption.RemoveFromGrid -> glyph(Icons.Default.Close)
