@@ -80,16 +80,18 @@ class AppOptionsTest {
     }
 
     @Test
-    fun `a pair offers only what takes it off where it is, or puts it on the ring or the dock, a flip and each app's badge`() {
+    fun `a pair offers each app alone, what takes it off where it is or puts it on the ring or the dock, a flip and each app's badge`() {
         val music = app("Music")
         val pair = pairOf(maps, music)!!
         assertEquals(
-            listOf(AppOption.Remove(HomePlace.Ring), AppOption.NewFolder, AppOption.Flip),
+            listOf(AppOption.OpenAlone(maps), AppOption.OpenAlone(music), AppOption.Remove(HomePlace.Ring), AppOption.NewFolder, AppOption.Flip),
             options(pair, AppSpot.Home(HomePlace.Ring), hasStorePage = true),
         )
         val tools = CollectionKind.Category(AppCategory.Tools)
         assertEquals(
             listOf(
+                AppOption.OpenAlone(maps),
+                AppOption.OpenAlone(music),
                 AppOption.RemoveFromCard(tools),
                 AppOption.AddTo(HomePlace.Ring),
                 AppOption.AddTo(HomePlace.Dock),

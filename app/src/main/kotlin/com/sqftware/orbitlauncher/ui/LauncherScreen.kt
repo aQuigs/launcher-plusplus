@@ -925,7 +925,12 @@ fun LauncherScreen(
         asking = Asking(question) { value -> ask(questions.drop(1), answers + (question to value), then) }
     }
 
-    val launch: (AppEntry) -> Unit = remember(actions) { { app -> ask(app.asks) { app.answered(it)?.let(actions.launch) } } }
+    val launch: (AppEntry) -> Unit = remember(actions) {
+        { app ->
+            openGridFolder = null
+            ask(app.asks) { app.answered(it)?.let(actions.launch) }
+        }
+    }
 
     // Where the icon was pressed it changes; from the drawer or a card the system fills, the new one goes on the ring, as
     // a pair does.
@@ -975,10 +980,12 @@ fun LauncherScreen(
                     expanded = shown.expanded,
                     shortcuts = shown.shortcuts,
                     options = shown.options,
+                    icon = actions.icon,
                     shortcutIcon = actions.shortcutIcon,
                     onShortcut = actions.startShortcut,
                     onOption = { option ->
                         when (option) {
+                            is AppOption.OpenAlone -> launch(option.member)
                             is AppOption.Remove -> latestShown?.let { shown -> changeHomeApps { remove(option.place, app, shown) } }
                             is AppOption.RemoveFromCard -> changeCollections { removeApp(option.kind, app) }
                             is AppOption.RemoveFromGrid -> (spot as? AppSpot.Grid)?.let { at ->

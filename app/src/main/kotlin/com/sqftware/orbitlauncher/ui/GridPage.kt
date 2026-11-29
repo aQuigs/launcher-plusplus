@@ -81,8 +81,8 @@ fun GridBlock(
 }
 
 /**
- * The open [folder] of a grid page, its apps in rows under its name, each launched by a tap, which closes the folder, and
- * opening the [menu] for it at a long press. Back and a tap outside call [onDismiss].
+ * The open [folder] of a grid page, its apps in rows under its name, each launched by a tap and opening the [menu] for it at a
+ * long press. Back and a tap outside call [onDismiss].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -110,10 +110,7 @@ fun GridFolderDialog(
                         AppIcon(
                             app,
                             icon,
-                            onLaunch = {
-                                onDismiss()
-                                onLaunch(it)
-                            },
+                            onLaunch = onLaunch,
                             modifier = Modifier.size(GRID_ICON_SIZE),
                             menu = menu,
                             unread = unread.badge(app),
