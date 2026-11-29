@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.annotation.DrawableRes
@@ -437,11 +438,12 @@ object OldSchoolArt : ThemeArt {
 
     /**
      * An item drawn as the game draws it, at whole game pixels, as large as its square takes and no larger than the
-     * game's. An image larger than an item's canvas is no item, such as a pinned shortcut's icon, and is fitted whole.
+     * game's. An image larger than an item's canvas is no item, such as a pinned shortcut's icon or an app's own with themed
+ * icons off, and is cut to a disc as in any other theme.
      */
     @Composable
     override fun IconImage(bitmap: ImageBitmap, modifier: Modifier) {
-        if (bitmap.width > ITEM_WIDTH || bitmap.height > ITEM_HEIGHT) return super.IconImage(bitmap, modifier)
+        if (bitmap.width > ITEM_WIDTH || bitmap.height > ITEM_HEIGHT) return super.IconImage(bitmap, modifier.clip(CircleShape))
         val px = gamePixel
         Spacer(modifier.drawBehind { drawSpriteCentred(bitmap, center, fitScale(size.minDimension, ITEM_FIT, px)) })
     }

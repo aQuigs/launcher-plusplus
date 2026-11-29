@@ -5,5 +5,5 @@ enum class AppIcons { Themed, Own }
 
 typealias AppIconPicks = ThemePicks<AppIcons>
 
-/** No choice of icons made in any theme, so each shows its own. */
-fun AppIconPicks(): AppIconPicks = ThemePicks(Theme::appIcons)
+/** No choice of icons made in any theme, so each draws them its way. */
+fun AppIconPicks(): AppIconPicks = ThemePicks({ AppIcons.entries })
