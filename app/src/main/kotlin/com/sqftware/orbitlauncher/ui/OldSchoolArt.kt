@@ -1,8 +1,6 @@
 package com.sqftware.orbitlauncher.ui
 
 import com.sqftware.orbitlauncher.domain.Colourway
-import com.sqftware.orbitlauncher.domain.ITEM_HEIGHT
-import com.sqftware.orbitlauncher.domain.ITEM_WIDTH
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.graphics.TransformOrigin
@@ -103,6 +101,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.sqftware.orbitlauncher.R
 import com.sqftware.orbitlauncher.domain.IconPlace
+import com.sqftware.orbitlauncher.domain.IconStyle
 import com.sqftware.orbitlauncher.domain.Theme
 import com.sqftware.orbitlauncher.domain.Unread
 import com.sqftware.orbitlauncher.domain.badgeText
@@ -438,14 +437,14 @@ object OldSchoolArt : ThemeArt {
 
     /**
      * An item drawn as the game draws it, at whole game pixels, as large as its square takes and no larger than the
-     * game's. An image larger than an item's canvas is no item, such as a pinned shortcut's icon or an app's own with themed
- * icons off, and is cut to a disc as in any other theme.
+     * game's. One that is no item, such as a pinned shortcut's icon or an app's own with themed icons off, is cut to a disc
+     * as in any other theme.
      */
     @Composable
-    override fun IconImage(bitmap: ImageBitmap, modifier: Modifier) {
-        if (bitmap.width > ITEM_WIDTH || bitmap.height > ITEM_HEIGHT) return super.IconImage(bitmap, modifier.clip(CircleShape))
+    override fun IconImage(icon: DrawnIcon, modifier: Modifier) {
+        if (icon.style !is IconStyle.Item) return super.IconImage(icon, modifier.clip(CircleShape))
         val px = gamePixel
-        Spacer(modifier.drawBehind { drawSpriteCentred(bitmap, center, fitScale(size.minDimension, ITEM_FIT, px)) })
+        Spacer(modifier.drawBehind { drawSpriteCentred(icon.bitmap, center, fitScale(size.minDimension, ITEM_FIT, px)) })
     }
 
     /**

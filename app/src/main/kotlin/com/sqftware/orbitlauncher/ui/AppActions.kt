@@ -4,12 +4,16 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.sqftware.orbitlauncher.domain.AppEntry
 import com.sqftware.orbitlauncher.domain.AppShortcut
 import com.sqftware.orbitlauncher.domain.IconPlace
+import com.sqftware.orbitlauncher.domain.IconStyle
 import com.sqftware.orbitlauncher.domain.LinkApp
 import com.sqftware.orbitlauncher.domain.LinkValue
 import com.sqftware.orbitlauncher.domain.PlaceValue
 
 /** Draws an app's icon as the theme shows it in a place, off the main thread; null while it has none. */
-typealias IconLoader = suspend (AppEntry, IconPlace) -> ImageBitmap?
+typealias IconLoader = suspend (AppEntry, IconPlace) -> DrawnIcon?
+
+/** An app's icon as [bitmap], drawn in [style], so a theme never takes another's icon, or an app's own, for its own. */
+class DrawnIcon(val bitmap: ImageBitmap, val style: IconStyle)
 
 /**
  * What the screen asks of the system for an app. The suspending calls do their blocking work off the main thread.

@@ -240,7 +240,7 @@ private fun posterize(item: Pixels, colours: Int) {
     }
 }
 
-private val CHANNELS = listOf(::red, ::green, ::blue)
+internal val CHANNELS = listOf(::red, ::green, ::blue)
 
 private const val SHADOW = 0xFF302020.toInt()
 

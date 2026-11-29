@@ -1492,7 +1492,6 @@ fun LauncherScreen(
     CompositionLocalProvider(
         LocalMinimap provides minimap,
         LocalMadeUpMap provides madeUpMap,
-        LocalAppIcons provides appIcons.of(theme),
         LocalHeading provides heading,
         LocalQuest provides journal.quest,
         LocalRoute provides route,

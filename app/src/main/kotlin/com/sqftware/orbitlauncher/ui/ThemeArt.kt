@@ -7,7 +7,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.sqftware.orbitlauncher.domain.AppIcons
 import com.sqftware.orbitlauncher.domain.CardColour
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.MenuDefaults
@@ -120,9 +119,9 @@ interface ThemeArt {
     val iconShape: Shape?
         get() = CircleShape
 
-    /** An icon's [bitmap] in its square: by default filling it, scaled smoothly. */
+    /** An [icon]'s image in its square: by default filling it, scaled smoothly. */
     @Composable
-    fun IconImage(bitmap: ImageBitmap, modifier: Modifier) = Image(bitmap, contentDescription = null, modifier = modifier)
+    fun IconImage(icon: DrawnIcon, modifier: Modifier) = Image(icon.bitmap, contentDescription = null, modifier = modifier)
 
     /** The badge for [unread] notifications, placed over an icon's corner by [modifier]: by default a bubble. */
     @Composable
@@ -264,9 +263,6 @@ fun flatVeil(veil: Color): DrawScope.(alpha: Float, topLeft: Offset, size: Size)
 
 /** The dock's slots as laid out on its row: each icon [iconSize] across, the nth starting [starts] along, and how much it [glow]s. */
 class DockSlots(val iconSize: Float, val starts: List<Float>, val glow: Float)
-
-/** Whether apps wear their own icons or the ones the theme in use draws. */
-val LocalAppIcons = compositionLocalOf { AppIcons.Themed }
 
 val LocalIconPlace = staticCompositionLocalOf { IconPlace.Elsewhere }
 
