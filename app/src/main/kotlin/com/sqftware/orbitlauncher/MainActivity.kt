@@ -70,6 +70,7 @@ import com.sqftware.orbitlauncher.apps.WebSlackWorkspaces
 import com.sqftware.orbitlauncher.apps.WindowSystemBars
 import com.sqftware.orbitlauncher.apps.WindowWallpaperBlur
 import com.sqftware.orbitlauncher.apps.linksStore
+import com.sqftware.orbitlauncher.apps.appIconsStore
 import com.sqftware.orbitlauncher.apps.colourwayStore
 import com.sqftware.orbitlauncher.apps.folderLookStore
 import com.sqftware.orbitlauncher.apps.placesStore
@@ -150,6 +151,7 @@ class MainActivity : ComponentActivity() {
         val themeStore = SharedPreferencesThemeStore(this)
         val folderLookStore = folderLookStore(this)
         val colourwayStore = colourwayStore(this)
+        val appIconsStore = appIconsStore(this)
         val reorderModeStore = SharedPreferencesReorderModeStore(this)
         val drawerStyleStore = SharedPreferencesDrawerStyleStore(this)
         val ambientMotionStore = SharedPreferencesAmbientMotionStore(this)
@@ -214,6 +216,7 @@ class MainActivity : ComponentActivity() {
             var previewTheme by rememberSaveable { mutableStateOf<Theme?>(null) }
             val shownTheme = previewTheme ?: theme
             var colourways by remember { mutableStateOf(colourwayStore.load()) }
+            var appIcons by remember { mutableStateOf(appIconsStore.load()) }
             Themed(shownTheme, colourways.of(shownTheme), lightWallpaper) {
                 val appLists by produceState<IndexedValue<List<AppEntry>>?>(null) {
                     repository.installedApps().withIndex().collect { value = it }
@@ -223,7 +226,7 @@ class MainActivity : ComponentActivity() {
                 // shown is handed a new way to ask, a new lambda rather than a reference equal to the last, and asks again.
                 // Counted, not compared: an update leaves the app's entry as it was.
                 // By value, so a theme that draws icons as another does keeps the icons shown.
-                val iconStyles = IconPlace.entries.associateWith(shownTheme::iconStyle)
+                val iconStyles = IconPlace.entries.associateWith { shownTheme.iconStyle(it, appIcons.of(shownTheme)) }
                 val actions = remember(appLists?.index ?: 0, iconStyles) {
                     AppActions(
                         icon = { app, place -> repository.icon(app, iconStyles.getValue(place)) },
@@ -499,6 +502,11 @@ class MainActivity : ComponentActivity() {
                     onColourwaysChange = {
                         colourways = it
                         colourwayStore.save(colourways)
+                    },
+                    appIcons = appIcons,
+                    onAppIconsChange = {
+                        appIcons = it
+                        appIconsStore.save(appIcons)
                     },
                     ambientMotion = ambientMotion,
                     onAmbientMotionChange = {

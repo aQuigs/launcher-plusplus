@@ -2,6 +2,8 @@ package com.sqftware.orbitlauncher.apps
 
 import android.content.Context
 import androidx.core.content.edit
+import com.sqftware.orbitlauncher.domain.AppIconPicks
+import com.sqftware.orbitlauncher.domain.AppIcons
 import com.sqftware.orbitlauncher.domain.Colourway
 import com.sqftware.orbitlauncher.domain.Colourways
 import com.sqftware.orbitlauncher.domain.FolderLook
@@ -44,5 +46,7 @@ class SharedPreferencesThemePicksStore<T : Enum<T>>(
 fun folderLookStore(context: Context): ThemePicksStore<FolderLook> = SharedPreferencesThemePicksStore(context, "folders", FolderLooks(), FolderLook.entries) {
     if (it == Theme.Space) "look" else "look_${it.name}"
 }
+
+fun appIconsStore(context: Context): ThemePicksStore<AppIcons> = SharedPreferencesThemePicksStore(context, "app_icons", AppIconPicks(), AppIcons.entries) { it.name }
 
 fun colourwayStore(context: Context): ThemePicksStore<Colourway> = SharedPreferencesThemePicksStore(context, "colourways", Colourways(), Colourway.entries) { it.name }

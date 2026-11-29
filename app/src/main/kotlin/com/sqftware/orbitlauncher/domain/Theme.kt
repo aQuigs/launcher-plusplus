@@ -76,7 +76,10 @@ enum class Theme(
     ),
     ;
 
-    fun iconStyle(place: IconPlace): IconStyle = iconStyles(place)
+    /** Whether the theme draws apps' icons its own way, which the user may turn off. */
+    val drawsIcons: Boolean get() = IconPlace.entries.any { iconStyles(it) != IconStyle.Plain }
+
+    fun iconStyle(place: IconPlace, icons: AppIcons): IconStyle = if (icons == AppIcons.Themed) iconStyles(place) else IconStyle.Plain
 
     val mapsWhereIAm: Boolean get() = mapStyle != null
 
