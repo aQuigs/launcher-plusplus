@@ -25,6 +25,9 @@ sealed interface AppSpot : Serializable {
 
 /** Something an app's long-press menu offers besides its shortcuts. */
 sealed interface AppOption {
+    /** Opens a pair's app [member] by itself, as the pair opens it. */
+    data class OpenAlone(val member: AppEntry) : AppOption
+
     data class Remove(val place: HomePlace) : AppOption
 
     data object NewFolder : AppOption
@@ -67,8 +70,9 @@ sealed interface AppOption {
  * the dock start a folder in its slot; a hand-picked card or a grid page takes it off. Anywhere but home, the menu adds the app
  * to the ring or the dock where it has no slot of its own yet. An app of the user's own can be split with another, and one
  * with intents in the catalog opened straight to one, anywhere but a grid page, which keeps its apps as they are. A pinned shortcut
- * wears no badge and is on no card, so offers neither setting. A pair belongs to no one app, so offers only where it is,
- * flipping its order there and how each of its apps opens, and each of its apps' badge, which the pair's own adds up.
+ * wears no badge and is on no card, so offers neither setting. A pair belongs to no one app, so offers only each of its
+ * apps alone, where it is, flipping its order there and how each of its apps opens, and each of its apps' badge, which the
+ * pair's own adds up.
  */
 fun appOptions(
     app: AppEntry,
@@ -80,6 +84,7 @@ fun appOptions(
 ): List<AppOption> = buildList {
     val place = (spot as? AppSpot.Home)?.place
     val card = (spot as? AppSpot.Card)?.kind
+    if (app.kind is EntryKind.AppPair) app.opens.forEach { add(AppOption.OpenAlone(it)) }
     if (place != null) add(AppOption.Remove(place))
     if (place is HomePlace.Slots) add(AppOption.NewFolder)
     if (card is CollectionKind.HandPicked) add(AppOption.RemoveFromCard(card))

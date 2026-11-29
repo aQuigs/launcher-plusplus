@@ -84,37 +84,44 @@ fun Modifier.launchable(
 }
 
 /**
- * An app's long-press menu: its [shortcuts] first, then the [options] for where it was pressed. Choosing an item dismisses
- * the menu, then hands on the choice. It keeps what it shows while [expanded] turns false, so it animates away whole.
+ * An app's long-press menu: its [shortcuts] or a pair's apps first, then the other [options] for where it was pressed.
+ * Choosing an item dismisses the menu, then hands on the choice. It keeps what it shows while [expanded] turns false, so it
+ * animates away whole.
  */
 @Composable
 fun AppOptionsMenu(
     expanded: Boolean,
     shortcuts: List<AppShortcut>,
     options: List<AppOption>,
+    icon: IconLoader,
     shortcutIcon: suspend (AppShortcut) -> ImageBitmap?,
     onShortcut: (AppShortcut) -> Unit,
     onOption: (AppOption) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val (apps, others) = options.partition { it is AppOption.OpenAlone }
+
+    fun row(option: AppOption) = MenuRow(option.label, icon = option.icon(icon), destructive = option == AppOption.Uninstall) { onOption(option) }
+
     GroundMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         groups = listOf(
             shortcuts.map { shortcut -> MenuRow(shortcut.label, icon = { ShortcutIcon(shortcut, shortcutIcon) }) { onShortcut(shortcut) } },
-            options.map { option ->
-                MenuRow(option.label, icon = glyph(option.icon), destructive = option == AppOption.Uninstall) { onOption(option) }
-            },
+            apps.map(::row),
+            others.map(::row),
         ),
         modifier = Modifier.testTag(AppOptionsTags.MENU),
     )
 }
 
+private val MENU_ICON_SIZE = 24.dp
+
 @Composable
 private fun ShortcutIcon(shortcut: AppShortcut, icon: suspend (AppShortcut) -> ImageBitmap?) {
     val bitmap by produceState<ImageBitmap?>(null, shortcut) { value = icon(shortcut) }
 
-    Box(Modifier.size(24.dp)) {
+    Box(Modifier.size(MENU_ICON_SIZE)) {
         bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
     }
 }
@@ -127,6 +134,7 @@ private val SplitGlyph = materialGlyph(
 
 private val AppOption.label
     get() = when (this) {
+        is AppOption.OpenAlone -> "Open ${member.label}"
         is AppOption.Remove -> when (place) {
             HomePlace.Ring -> "Remove from the ring"
             HomePlace.Dock -> "Remove from the dock"
@@ -149,20 +157,20 @@ private val AppOption.label
         AppOption.Uninstall -> "Uninstall"
     }
 
-private val AppOption.icon
-    get() = when (this) {
-        is AppOption.Remove -> Icons.Default.Close
-        AppOption.NewFolder -> FolderGlyph
-        is AppOption.RemoveFromCard, is AppOption.RemoveFromGrid -> Icons.Default.Close
-        is AppOption.AddTo -> Icons.Default.Add
-        AppOption.SplitWith -> SplitGlyph
-        is AppOption.OpenWith -> IntentGlyph
-        AppOption.Flip -> SwapGlyph
-        is AppOption.Badge -> Icons.Default.Notifications
-        is AppOption.BuiltInCards -> if (isOff) ShownGlyph else HiddenGlyph
-        AppOption.PlayStore -> Icons.Default.ShoppingCart
-        AppOption.AppInfo -> Icons.Default.Info
-        AppOption.Uninstall -> Icons.Default.Delete
-    }
+private fun AppOption.icon(appIcon: IconLoader): @Composable () -> Unit = when (this) {
+    is AppOption.OpenAlone -> ({ AppFace(member, appIcon, Modifier.size(MENU_ICON_SIZE)) })
+    is AppOption.Remove -> glyph(Icons.Default.Close)
+    AppOption.NewFolder -> glyph(FolderGlyph)
+    is AppOption.RemoveFromCard, is AppOption.RemoveFromGrid -> glyph(Icons.Default.Close)
+    is AppOption.AddTo -> glyph(Icons.Default.Add)
+    AppOption.SplitWith -> glyph(SplitGlyph)
+    is AppOption.OpenWith -> glyph(IntentGlyph)
+    AppOption.Flip -> glyph(SwapGlyph)
+    is AppOption.Badge -> glyph(Icons.Default.Notifications)
+    is AppOption.BuiltInCards -> glyph(if (isOff) ShownGlyph else HiddenGlyph)
+    AppOption.PlayStore -> glyph(Icons.Default.ShoppingCart)
+    AppOption.AppInfo -> glyph(Icons.Default.Info)
+    AppOption.Uninstall -> glyph(Icons.Default.Delete)
+}
 
 private val SwapGlyph = materialGlyph("SwapVert", "M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z")

@@ -1280,6 +1280,28 @@ class LauncherScreenTest {
     }
 
     @Test
+    fun aPairsMenuOpensEachOfItsAppsAloneAskingOnlyForItsOwnInput() {
+        val uber = AppEntry("Uber", "com.ubercab", "com.ubercab.Main")
+        val asking = openedAs(uber, openChoices(uber).last())!!
+        val pair = pairOf(mail, asking)!!
+        apps = listOf(mail, uber)
+        places = KeptInputs(recent = listOf(found))
+        homeApps = HomeApps(ring = ringOf(pair))
+        show()
+
+        compose.ringSlot(pair).performTouchInput { longClick() }
+        compose.onNodeWithText("Open Mail").performClick()
+        compose.appOptionsMenu().assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(mail), launched) }
+
+        compose.ringSlot(pair).performTouchInput { longClick() }
+        compose.onNodeWithText("Open Uber ride").performClick()
+        compose.awaitSettled("Work")
+        compose.onNodeWithText("Work").performClick()
+        compose.runOnIdle { assertEquals(listOf(mail, openedAs(uber, openChoices(uber)[1], found)), launched) }
+    }
+
+    @Test
     fun theDrawerMenuAddsAnAppToEachHomePlaceItIsNotIn() {
         show()
         compose.drawerHandle().performClick()

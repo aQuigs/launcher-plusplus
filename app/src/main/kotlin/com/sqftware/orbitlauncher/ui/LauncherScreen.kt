@@ -975,10 +975,12 @@ fun LauncherScreen(
                     expanded = shown.expanded,
                     shortcuts = shown.shortcuts,
                     options = shown.options,
+                    icon = actions.icon,
                     shortcutIcon = actions.shortcutIcon,
                     onShortcut = actions.startShortcut,
                     onOption = { option ->
                         when (option) {
+                            is AppOption.OpenAlone -> launch(option.member)
                             is AppOption.Remove -> latestShown?.let { shown -> changeHomeApps { remove(option.place, app, shown) } }
                             is AppOption.RemoveFromCard -> changeCollections { removeApp(option.kind, app) }
                             is AppOption.RemoveFromGrid -> (spot as? AppSpot.Grid)?.let { at ->
