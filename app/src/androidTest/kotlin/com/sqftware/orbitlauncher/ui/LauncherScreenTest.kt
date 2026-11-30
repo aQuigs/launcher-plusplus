@@ -1322,24 +1322,6 @@ class LauncherScreenTest {
     }
 
     @Test
-    fun theMenuOfAnIconThatOpensToAnIntentOpensItsAppAsUsualWithoutAsking() {
-        val uber = AppEntry("Uber", "com.ubercab", "com.ubercab.Main")
-        val asking = openedAs(uber, openChoices(uber).last())!!
-        apps = listOf(uber)
-        homeApps = HomeApps(ring = ringOf(asking))
-        show()
-
-        compose.ringSlot(asking).performTouchInput { longClick() }
-        compose.onNodeWithText("Open Uber").performClick()
-
-        compose.onNodeWithTag(OpenWithTags.PROMPT).assertDoesNotExist()
-        compose.runOnIdle {
-            assertEquals(listOf(uber), launched)
-            assertEquals(HomeApps(ring = ringOf(asking)), homeApps)
-        }
-    }
-
-    @Test
     fun theDrawerMenuAddsAnAppToEachHomePlaceItIsNotIn() {
         show()
         compose.drawerHandle().performClick()

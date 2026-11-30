@@ -25,7 +25,7 @@ sealed interface AppSpot : Serializable {
 
 /** Something an app's long-press menu offers besides its shortcuts. */
 sealed interface AppOption {
-    /** Opens [target] by itself: a pair's app as the pair opens it, or the plain app of an icon that opens to an intent. */
+    /** Opens [target] by itself, rather than what a tap opens. */
     data class OpenAlone(val target: AppEntry) : AppOption
 
     data class Remove(val place: HomePlace) : AppOption
@@ -70,7 +70,7 @@ sealed interface AppOption {
  * the dock start a folder in its slot; a hand-picked card or a grid page takes it off. Anywhere but home, the menu adds the app
  * to the ring or the dock where it has no slot of its own yet. An app of the user's own can be split with another, and one
  * with intents in the catalog opened straight to one, anywhere but a grid page, which keeps its apps as they are. One that
- * opens to an intent offers its plain app too, wherever it is, also as one of a pair. A pinned shortcut
+ * opens to an intent, also in a pair, offers its plain app too. A pinned shortcut
  * wears no badge and is on no card, so offers neither setting. A pair belongs to no one app, so offers only each of its
  * apps alone, where it is, flipping its order there and how each of its apps opens, and each of its apps' badge, which the
  * pair's own adds up.
@@ -111,6 +111,6 @@ fun appOptions(
     if (app.canUninstall) add(AppOption.Uninstall)
 }
 
-/** What [app]'s menu opens that a tap does not: each of a pair's apps, and the plain app of each that opens to an intent. */
+/** What [app]'s menu opens that a tap does not. */
 private fun openAlone(app: AppEntry): List<AppEntry> =
     app.opens.flatMap { listOfNotNull(it, it.ownApp) }.distinct() - app
