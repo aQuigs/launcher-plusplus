@@ -84,7 +84,7 @@ fun Modifier.launchable(
 }
 
 /**
- * An app's long-press menu: its [shortcuts] or a pair's apps first, then the other [options] for where it was pressed.
+ * An app's long-press menu: its [shortcuts] first, then the apps it opens alone, then the other [options] for where it was pressed.
  * Choosing an item dismisses the menu, then hands on the choice. It keeps what it shows while [expanded] turns false, so it
  * animates away whole.
  */
@@ -134,7 +134,7 @@ private val SplitGlyph = materialGlyph(
 
 private val AppOption.label
     get() = when (this) {
-        is AppOption.OpenAlone -> "Open ${member.label}"
+        is AppOption.OpenAlone -> "Open ${target.label}"
         is AppOption.Remove -> when (place) {
             HomePlace.Ring -> "Remove from the ring"
             HomePlace.Dock -> "Remove from the dock"
@@ -159,7 +159,7 @@ private val AppOption.label
 
 private fun AppOption.icon(appIcon: IconLoader): @Composable () -> Unit = when (this) {
     // Without an AppFace's marks, which would cover an icon this small.
-    is AppOption.OpenAlone -> ({ IconDisc(modifier = Modifier.size(MENU_ICON_SIZE)) { AppImage(member, appIcon, Modifier.fillMaxSize()) } })
+    is AppOption.OpenAlone -> ({ IconDisc(modifier = Modifier.size(MENU_ICON_SIZE)) { AppImage(target, appIcon, Modifier.fillMaxSize()) } })
     is AppOption.Remove -> glyph(Icons.Default.Close)
     AppOption.NewFolder -> glyph(FolderGlyph)
     is AppOption.RemoveFromCard, is AppOption.RemoveFromGrid -> glyph(Icons.Default.Close)

@@ -25,8 +25,8 @@ sealed interface AppSpot : Serializable {
 
 /** Something an app's long-press menu offers besides its shortcuts. */
 sealed interface AppOption {
-    /** Opens a pair's app [member] by itself, as the pair opens it. */
-    data class OpenAlone(val member: AppEntry) : AppOption
+    /** Opens [target] by itself, rather than what a tap opens. */
+    data class OpenAlone(val target: AppEntry) : AppOption
 
     data class Remove(val place: HomePlace) : AppOption
 
@@ -69,7 +69,8 @@ sealed interface AppOption {
  * whether the badges are enabled and whether the app [hasStorePage]. A home place takes the app off it, and the ring and
  * the dock start a folder in its slot; a hand-picked card or a grid page takes it off. Anywhere but home, the menu adds the app
  * to the ring or the dock where it has no slot of its own yet. An app of the user's own can be split with another, and one
- * with intents in the catalog opened straight to one, anywhere but a grid page, which keeps its apps as they are. A pinned shortcut
+ * with intents in the catalog opened straight to one, anywhere but a grid page, which keeps its apps as they are. One that
+ * opens to an intent, also in a pair, offers its plain app too. A pinned shortcut
  * wears no badge and is on no card, so offers neither setting. A pair belongs to no one app, so offers only each of its
  * apps alone, where it is, flipping its order there and how each of its apps opens, and each of its apps' badge, which the
  * pair's own adds up.
@@ -84,7 +85,7 @@ fun appOptions(
 ): List<AppOption> = buildList {
     val place = (spot as? AppSpot.Home)?.place
     val card = (spot as? AppSpot.Card)?.kind
-    if (app.kind is EntryKind.AppPair) app.opens.forEach { add(AppOption.OpenAlone(it)) }
+    openAlone(app).forEach { add(AppOption.OpenAlone(it)) }
     if (place != null) add(AppOption.Remove(place))
     if (place is HomePlace.Slots) add(AppOption.NewFolder)
     if (card is CollectionKind.HandPicked) add(AppOption.RemoveFromCard(card))
@@ -109,3 +110,7 @@ fun appOptions(
     }
     if (app.canUninstall) add(AppOption.Uninstall)
 }
+
+/** What [app]'s menu opens that a tap does not. */
+private fun openAlone(app: AppEntry): List<AppEntry> =
+    app.opens.flatMap { listOfNotNull(it, it.ownApp) }.distinct() - app

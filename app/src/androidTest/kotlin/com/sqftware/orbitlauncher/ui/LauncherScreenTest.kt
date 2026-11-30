@@ -1305,7 +1305,7 @@ class LauncherScreenTest {
         compose.ringSlot(pair).performTouchInput { longClick() }
         compose.onNodeWithText("Open Mail").assertIsDisplayed()
         // In the menu an icon is not on the ring, where a theme may frame it.
-        assertEquals(setOf(mail to IconPlace.Elsewhere, asking to IconPlace.Elsewhere), iconsAsked.toSet())
+        assertEquals(listOf(mail, asking, uber).map { it to IconPlace.Elsewhere }.toSet(), iconsAsked.toSet())
         compose.onNodeWithText("Open Mail").performClick()
         compose.appOptionsMenu().assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(mail), launched) }
@@ -1315,6 +1315,10 @@ class LauncherScreenTest {
         compose.awaitSettled("Work")
         compose.onNodeWithText("Work").performClick()
         compose.runOnIdle { assertEquals(listOf(mail, openedAs(uber, openChoices(uber)[1], found)), launched) }
+
+        compose.ringSlot(pair).performTouchInput { longClick() }
+        compose.onNodeWithText("Open Uber").performClick()
+        compose.runOnIdle { assertEquals(uber, launched.last()) }
     }
 
     @Test
