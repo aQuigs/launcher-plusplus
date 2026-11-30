@@ -993,7 +993,7 @@ fun LauncherScreen(
                     onShortcut = actions.startShortcut,
                     onOption = { option ->
                         when (option) {
-                            is AppOption.OpenAlone -> launch(option.member)
+                            is AppOption.OpenAlone -> launch(option.target)
                             is AppOption.Remove -> latestShown?.let { shown -> changeHomeApps { remove(option.place, app, shown) } }
                             is AppOption.RemoveFromCard -> changeCollections { removeApp(option.kind, app) }
                             is AppOption.RemoveFromGrid -> (spot as? AppSpot.Grid)?.let { at ->

@@ -102,4 +102,21 @@ class AppOptionsTest {
             options(pair, AppSpot.Card(tools), settings = AppSettings().toggleBadge(maps), badgesEnabled = true, hasStorePage = true),
         )
     }
+
+    @Test
+    fun `an app opened to an intent offers the plain app, alone or as one of a pair, but a plain app nothing to open alone`() {
+        val uber = app("Uber", "com.ubercab")
+        val lyft = app("Lyft", "me.lyft.android")
+        val uberRide = openedAs(uber, openChoices(uber).last())!!
+        val lyftRide = openedAs(lyft, openChoices(lyft).last())!!
+
+        fun alone(app: AppEntry, spot: AppSpot = AppSpot.Home(HomePlace.Ring)) =
+            options(app, spot).filterIsInstance<AppOption.OpenAlone>().map { it.target }
+
+        assertEquals(emptyList<AppEntry>(), alone(uber))
+        assertEquals(listOf(uber), alone(uberRide))
+        assertEquals(listOf(uber), alone(uberRide, AppSpot.Grid("page", 0)))
+        assertEquals(listOf(uberRide, uber, lyft), alone(pairOf(uberRide, lyft)!!))
+        assertEquals(listOf(uberRide, uber, lyftRide, lyft), alone(pairOf(uberRide, lyftRide)!!))
+    }
 }
