@@ -23,68 +23,80 @@ class MarkIconTest {
 
     private fun Pixels.middle() = this[width / 2, height / 2]
 
-    private fun Pixels.rim() = this[width / 2, 2]
-
-    private fun assertMarkAlone(icon: Pixels) {
-        assertEquals(MARK_LIGHT, icon.middle())
-        assertEquals(0, alpha(icon.rim()))
+    private fun assertMarkAlone(color: Int, icon: Pixels) {
+        assertEquals(color, icon.middle())
+        assertEquals(0, alpha(icon[icon.width / 2, 2]))
     }
 
     @Test
-    fun theMarkIsCreamOnNothing() = assertMarkAlone(markIcon(adaptive(WHITE, blue)))
-
-    @Test
-    fun aMarkOnAPaleGroundIsCreamToo() = assertMarkAlone(markIcon(adaptive(red, WHITE)))
-
-    @Test
-    fun aMarkOnNoGroundIsCream() = assertMarkAlone(markIcon(IconLayers(spot(72, 14, BLACK))))
-
-    @Test
-    fun aMarkTheColorOfItsGroundStillShows() = assertMarkAlone(markIcon(adaptive(blue, blue)))
-
-    @Test
-    fun aMarkDrawnInTheBackgroundShows() = assertMarkAlone(markIcon(IconLayers(Pixels(108, 108), spot(108, 16, WHITE) { _, _ -> blue })))
-
-    @Test
-    fun aTileThatDoesNotFillTheDiscIsGroundForItsMark() {
-        val inset = image(72) { x, y -> if (x !in 11..60 || y !in 11..60) 0 else if (hypot(x - 35.5, y - 35.5) < 10) red else WHITE }
-        assertMarkAlone(markIcon(IconLayers(inset)))
-    }
-
-    @Test
-    fun aFaintMarkOnADarkTileShows() = assertMarkAlone(markIcon(IconLayers(spot(72, 12, 0xFF161616.toInt()) { _, _ -> BLACK })))
-
-    @Test
-    fun aMarksDarkerPartIsPeach() {
-        val fore = image(108) { x, y -> if (hypot(x - 53.5, y - 53.5) >= 16) 0 else if (x < 54) BLACK else WHITE }
-        val icon = markIcon(IconLayers(fore, image(108) { _, _ -> blue }))
-        assertEquals(MARK_DARK, icon[24, 36])
-        assertEquals(MARK_LIGHT, icon[48, 36])
+    fun anAdaptiveIconsMarkKeepsItsColorsEvenItsGrounds() {
+        val fore = image(108) { x, y -> hypot(x - 53.5, y - 53.5).let { if (it < 6) WHITE else if (it < 20) red else 0 } }
+        val icon = markIcon(IconLayers(fore, image(108) { _, _ -> WHITE }))
+        assertMarkAlone(WHITE, icon)
+        assertEquals(red, icon[36, 20])
     }
 
     @Test
     fun marksAreCenteredAndSizedAlike() {
         fun reach(icon: Pixels) = (36 until 72).last { alpha(icon[it, 36]) >= 128 }
         val small = markIcon(IconLayers(image(72) { x, y -> if (hypot(x - 20.5, y - 24.5) < 14) red else 0 }))
-        val large = markIcon(adaptive(WHITE, blue))
-        assertEquals(MARK_LIGHT, small.middle())
+        val large = markIcon(adaptive(red, WHITE))
+        assertEquals(red, small.middle())
         assertTrue(reach(small) - reach(large) in -1..1)
+    }
+
+    @Test
+    fun aMarkTheColorOfItsGroundStillShows() = assertMarkAlone(blue, markIcon(adaptive(blue, blue)))
+
+    @Test
+    fun aBareMarkKeepsItsColor() = assertMarkAlone(red, markIcon(IconLayers(spot(72, 14, red))))
+
+    @Test
+    fun aMarkDrawnInTheBackgroundIsCutOut() = assertMarkAlone(red, markIcon(IconLayers(Pixels(108, 108), spot(108, 16, red) { _, _ -> blue })))
+
+    @Test
+    fun aForegroundsTileTheColorOfItsGroundIsNoPartOfTheMark() {
+        val fore = image(108) { x, y -> if (x !in 27..80 || y !in 27..80) 0 else if (hypot(x - 53.5, y - 53.5) < 12) red else WHITE }
+        val icon = markIcon(IconLayers(fore, image(108) { _, _ -> WHITE }))
+        assertMarkAlone(red, icon)
+        assertEquals(0, alpha(icon[14, 14]))
+    }
+
+    @Test
+    fun aTileThatDoesNotFillTheDiscIsGroundForItsMark() {
+        val inset = image(72) { x, y -> if (x !in 11..60 || y !in 11..60) 0 else if (hypot(x - 35.5, y - 35.5) < 10) red else WHITE }
+        val icon = markIcon(IconLayers(inset))
+        assertMarkAlone(red, icon)
+        assertEquals(0, alpha(icon[36, 14]))
+    }
+
+    @Test
+    fun aMarksSoftEdgeTakesNoneOfItsTilesColor() {
+        val icon = markIcon(IconLayers(spot(72, 14, red) { _, _ -> WHITE }))
+        assertTrue(icon.argb.filter { alpha(it) > 0 }.all { opaque(it) == red })
     }
 
     @Test
     fun aMarkOnAGradientTileIsAlone() {
         val tile = spot(72, 4, WHITE) { x, y -> if (hypot(x - 35.5, y - 35.5) > 36) 0 else lerpRgb(0xFF833AB4.toInt(), 0xFFFCB045.toInt(), y / 71.0) }
-        assertMarkAlone(markIcon(IconLayers(tile)))
+        assertMarkAlone(WHITE, markIcon(IconLayers(tile)))
     }
 
     @Test
     fun aShadowRoundATileIsNoPartOfTheMark() {
-        val tile = spot(72, 10, red) { x, y -> if (hypot(x - 35.5, y - 33.5) < 32) WHITE else if (hypot(x - 35.5, y - 36.5) < 33) 0x60000000 else 0 }
-        assertMarkAlone(markIcon(IconLayers(tile)))
+        val tile = image(72) { x, y ->
+            when {
+                hypot(x - 35.5, y - 35.5) < 10 -> red
+                hypot(x - 35.5, y - 33.5) < 32 -> WHITE
+                hypot(x - 35.5, y - 36.5) < 33 -> 0x60000000
+                else -> 0
+            }
+        }
+        assertMarkAlone(red, markIcon(IconLayers(tile)))
     }
 
     @Test
-    fun aPlainDiscOnAClearBackgroundShows() = assertEquals(MARK_LIGHT, markIcon(IconLayers(spot(108, 28, WHITE), Pixels(108, 108))).middle())
+    fun aPlainDiscOnAClearBackgroundShows() = assertEquals(red, markIcon(IconLayers(spot(108, 28, red), Pixels(108, 108))).middle())
 
     @Test
     fun anEmptyIconHasNoMark() = assertTrue(markIcon(IconLayers(Pixels(72, 72))).argb.all { alpha(it) == 0 })
