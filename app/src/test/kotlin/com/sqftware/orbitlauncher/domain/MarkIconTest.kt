@@ -71,9 +71,17 @@ class MarkIconTest {
     }
 
     @Test
-    fun aMarksSoftEdgeTakesNoneOfItsTilesColor() {
+    fun aMarksSoftEdgeTakesLittleOfItsTilesColor() {
         val icon = markIcon(IconLayers(spot(72, 14, red) { _, _ -> WHITE }))
-        assertTrue(icon.argb.filter { alpha(it) > 0 }.all { opaque(it) == red })
+        assertTrue(icon.argb.filter { alpha(it) > 0 }.all { distance(it, red) < distance(WHITE, red) / 2 })
+    }
+
+    @Test
+    fun aDiscOfManyColorsIsAllMark() {
+        val parts = listOf(red, blue, 0xFF1E8E3E.toInt(), 0xFFFBBC04.toInt())
+        val disc = image(72) { x, y -> if (hypot(x - 35.5, y - 35.5) > 34) 0 else parts[(if (x < 36) 0 else 1) + (if (y < 36) 0 else 2)] }
+        val icon = markIcon(IconLayers(disc))
+        assertEquals(parts, listOf(icon[26, 26], icon[46, 26], icon[26, 46], icon[46, 46]))
     }
 
     @Test

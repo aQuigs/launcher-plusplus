@@ -17,14 +17,16 @@ private const val SOLID_SHARE = 0.72
 /** How far in from a shape's end its edge reaches, as a share of the icon. */
 private const val EDGE_SHARE = 0.04
 
-/** The least color difference, of 765 from black to white, between a tile in the foreground and the background it would vanish into. */
+/** The color difference, of 765 from black to white, within which a tile's edge is its ground's color, and how much of the edge must be. */
 private const val TILE_DIFFERENCE = 60
+private const val TILE_SHARE = 0.85
 
-/** The ink a pixel starts to show at, and the ink it is solid from. */
+/** The ink a pixel starts to show at, the ink it is solid from, and the ink past which its color is the mark's own. */
 private const val FAINT_INK = 0.12
 private const val SOLID_INK = 0.5
+private const val PURE_INK = 0.6
 
-/** How far in a mark's soft edge, which takes some of the ground's color, may reach, as a share of the icon. */
+/** How far a pixel on a mark's soft edge, which takes some of the ground's color, looks for the mark's own, as a share of the icon. */
 private const val SOFT_SHARE = 0.03
 
 /** The least alpha, of 255, that counts toward a mark's bounds. */
@@ -91,17 +93,26 @@ private fun Pixels.between(x: Double, y: Double): Int {
 private fun bringsGround(fore: Pixels, back: Pixels): Boolean {
     if (reachesRim(fore)) return true
     val edge = edgeOf(fore) ?: return false
-    return edge.count { distance(fore.argb[it], back.argb[it]) < TILE_DIFFERENCE } > edge.size * 0.85
+    return isGround(back.argb, fore, edge)
 }
 
-/** [image] without the solid tile or disc its mark stands on, or [whole] when there is none, or nothing on it. */
+/** Whether [image] is the color of the [ground] along most of its [edge]. */
+private fun isGround(ground: IntArray, image: Pixels, edge: List<Int>) =
+    edge.count { distance(image.argb[it], ground[it]) < TILE_DIFFERENCE } > edge.size * TILE_SHARE
+
+/**
+ * [image] without the solid tile or disc its mark stands on, or [whole] when there is none, or nothing on it. One whose
+ * edge is no plain color or gradient, as a photo's or a logo of many colors' is not, is no tile.
+ */
 private fun cutOut(image: Pixels, whole: Pixels = image): Pixels {
-    val ground = edgeOf(image)?.let { groundFrom(image, it) } ?: return whole
+    val edge = edgeOf(image) ?: return whole
+    val ground = groundFrom(image, edge)
+    if (!isGround(ground, image, edge)) return whole
     val ink = inkOn(image, ground) ?: return whole
     return Pixels(image.width, image.height, IntArray(ink.size) { i ->
         val there = smoothStep((ink[i] - FAINT_INK) / (SOLID_INK - FAINT_INK))
         if (there == 0.0) return@IntArray 0
-        val color = image.argb[markedNear(i, image.width, ink)]
+        val color = image.argb[if (ink[i] > PURE_INK) i else pureNear(i, image.width, ink)]
         argb((there * 255).toInt(), red(color), green(color), blue(color))
     })
 }
@@ -120,13 +131,20 @@ private fun inkOn(image: Pixels, ground: IntArray): DoubleArray? {
     return DoubleArray(differences.size) { ((differences[it] / full - GROUND_SHARE) / (1 - GROUND_SHARE)).coerceIn(0.0, 1.0) }
 }
 
-/** The pixel to take pixel [i]'s color from: the most marked near it if it is by the ground, whose color it shares, or else itself. */
-private fun markedNear(i: Int, side: Int, ink: DoubleArray): Int {
+/** The nearest pixel to [i] that takes none of the ground's color, or [i] itself where the mark is faint all over. */
+private fun pureNear(i: Int, side: Int, ink: DoubleArray): Int {
     val reach = (side * SOFT_SHARE).toInt().coerceAtLeast(1)
-    val xs = (i % side - reach).coerceAtLeast(0)..(i % side + reach).coerceAtMost(side - 1)
-    val ys = (i / side - reach).coerceAtLeast(0)..(i / side + reach).coerceAtMost(side - 1)
-    val near = ys.flatMap { y -> xs.map { x -> y * side + x } }
-    return if (near.any { ink[it] < FAINT_INK }) near.maxBy { ink[it] } else i
+    var nearest = i
+    var least = Int.MAX_VALUE
+    for (dy in -reach..reach) for (dx in -reach..reach) {
+        val x = i % side + dx
+        val y = i / side + dy
+        val far = dx * dx + dy * dy
+        if (far >= least || x !in 0 until side || y !in 0 until side || ink[y * side + x] <= PURE_INK) continue
+        nearest = y * side + x
+        least = far
+    }
+    return nearest
 }
 
 /** Whether [holds] is true of the four pixels [share] of an image [side] across away from pixel [i], none of them past its edge. */
