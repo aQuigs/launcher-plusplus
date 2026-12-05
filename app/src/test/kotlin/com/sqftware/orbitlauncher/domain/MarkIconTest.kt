@@ -85,6 +85,15 @@ class MarkIconTest {
     }
 
     @Test
+    fun whatAMarkEnclosesStaysAndItsPalePartsAreSolid() {
+        val yellow = 0xFFFBBC04.toInt()
+        val tile = image(72) { x, y -> hypot(x - 35.5, y - 35.5).let { if (it < 6) WHITE else if (it >= 18) WHITE else if (x < 36) BLACK else yellow } }
+        val icon = markIcon(IconLayers(tile))
+        assertMarkAlone(WHITE, icon)
+        assertEquals(yellow, icon[52, 36])
+    }
+
+    @Test
     fun aMarkOnAGradientTileIsAlone() {
         val tile = spot(72, 4, WHITE) { x, y -> if (hypot(x - 35.5, y - 35.5) > 36) 0 else lerpRgb(0xFF833AB4.toInt(), 0xFFFCB045.toInt(), y / 71.0) }
         assertMarkAlone(WHITE, markIcon(IconLayers(tile)))

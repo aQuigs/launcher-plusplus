@@ -5,29 +5,18 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** The share of the strongest difference from the ground below which a pixel is taken for the ground. */
-private const val GROUND_SHARE = 0.18
-
-/** The least color difference, of 1 from black to white, that tells a mark from its ground at all. */
-private const val LEAST_DIFFERENCE = 0.03
-
 /** How much of its bounds a shape must fill to be a tile or a disc, which fills 0.79 of them, behind a mark. */
 private const val SOLID_SHARE = 0.72
 
 /** How far in from a shape's end its edge reaches, as a share of the icon. */
 private const val EDGE_SHARE = 0.04
 
-/** The color difference, of 765 from black to white, within which a tile's edge is its ground's color, and how much of the edge must be. */
-private const val TILE_DIFFERENCE = 60
-private const val TILE_SHARE = 0.85
+/** The color difference, of 765 from black to white, within which a pixel is its ground's color, and how much of a tile's edge must be. */
+private const val GROUND_DIFFERENCE = 60
+private const val GROUND_SHARE = 0.85
 
-/** The ink a pixel starts to show at, the ink it is solid from, and the ink past which its color is the mark's own. */
-private const val FAINT_INK = 0.12
-private const val SOLID_INK = 0.5
-private const val PURE_INK = 0.6
-
-/** How far a pixel on a mark's soft edge, which takes some of the ground's color, looks for the mark's own, as a share of the icon. */
-private const val SOFT_SHARE = 0.03
+/** How far in a mark's soft edge, which takes some of the ground's color, reaches, as a share of the icon. */
+private const val SOFT_SHARE = 0.015
 
 /** The least alpha, of 255, that counts toward a mark's bounds. */
 private const val BOUNDS_ALPHA = 77
@@ -42,30 +31,89 @@ private val MARK_ZOOM = 0.5..1.8
  */
 fun markIcon(icon: IconLayers): Pixels = framed(markOf(icon))
 
-/** An adaptive icon's foreground, or the mark cut out of an icon that draws it on its ground. */
+/** An adaptive icon's foreground, or the mark cut out of the layer that draws it on a ground. */
 private fun markOf(icon: IconLayers): Pixels {
     val background = icon.background ?: return cutOut(icon.foreground)
     val fore = safeZone(icon.foreground)
     val back = safeZone(background)
-    // A clear background is no ground, and an empty foreground leaves the mark to the background.
-    val clear = back.argb.count(::isOpaque) * 2 < back.argb.size
-    if (!clear && !isNearlyEmpty(fore) && !bringsGround(fore, back)) return fore
-    val image = Pixels(fore.width, fore.height, IntArray(fore.argb.size) { if (alpha(back.argb[it]) == 0) fore.argb[it] else over(fore.argb[it], back.argb[it]) })
-    return cutOut(image, whole = if (isNearlyEmpty(fore)) image else fore)
+    if (isNearlyEmpty(fore)) return cutOut(Pixels(fore.width, fore.height, IntArray(fore.argb.size) { over(fore.argb[it], back.argb[it]) }))
+    return if (bringsGround(fore, back)) cutOut(fore) else fore
+}
+
+/** Whether [fore] draws its mark on a ground of its own: it reaches the rim, has no [back], or is a tile that would not show on it. */
+private fun bringsGround(fore: Pixels, back: Pixels) =
+    reachesRim(fore) || back.argb.count(::isOpaque) * 2 < back.argb.size || edgeOf(fore)?.let { isGround(back.argb, fore, it) } == true
+
+/** Whether [image] is the color of the [ground] along most of its [edge]. */
+private fun isGround(ground: IntArray, image: Pixels, edge: List<Int>) =
+    edge.count { distance(image.argb[it], ground[it]) < GROUND_DIFFERENCE } > edge.size * GROUND_SHARE
+
+/**
+ * [image] without the solid tile or disc its mark stands on, as far as that runs in from its edge, so what the mark
+ * encloses stays. All of it when there is no tile or nothing on it; one whose edge is no plain color or gradient, as a
+ * photo's or a logo of many colors' is not, is no tile.
+ */
+private fun cutOut(image: Pixels): Pixels {
+    val edge = edgeOf(image) ?: return image
+    val ground = groundFrom(image, edge)
+    if (!isGround(ground, image, edge)) return image
+
+    val side = image.width
+    val dropped = reached(image, ground, edge)
+    val reach = (side * SOFT_SHARE).toInt().coerceAtLeast(1)
+    val mark = Pixels(side, side, IntArray(image.argb.size) { i ->
+        if (dropped[i]) return@IntArray 0
+        var byGround = false
+        var most = 0
+        for (y in (i / side - reach).coerceAtLeast(0)..(i / side + reach).coerceAtMost(side - 1)) {
+            for (x in (i % side - reach).coerceAtLeast(0)..(i % side + reach).coerceAtMost(side - 1)) {
+                val near = y * side + x
+                if (dropped[near]) byGround = true else most = maxOf(most, distance(image.argb[near], ground[near]))
+            }
+        }
+        if (byGround) unmixed(image.argb[i], ground[i], distance(image.argb[i], ground[i]) / most.toDouble()) else image.argb[i]
+    })
+    return if (isNearlyEmpty(mark)) image else mark
+}
+
+/** The [color] of a pixel that is [share] mark and the rest [ground], with the ground taken out. */
+private fun unmixed(color: Int, ground: Int, share: Double): Int {
+    if (share <= 0) return 0
+    val (r, g, b) = CHANNELS.map { (it(ground) + (it(color) - it(ground)) / share).roundToInt().coerceIn(0, 255) }
+    return argb((alpha(color) * share).roundToInt(), r, g, b)
+}
+
+/** Which pixels of [image] are of its [ground] or clear, all the way from its [edge]. */
+private fun reached(image: Pixels, ground: IntArray, edge: List<Int>): BooleanArray {
+    val side = image.width
+    val reached = BooleanArray(image.argb.size)
+    val next = ArrayDeque(edge)
+    while (next.isNotEmpty()) {
+        val i = next.removeLast()
+        // A shadow round a tile is no part of the mark.
+        if (reached[i] || isOpaque(image.argb[i]) && distance(image.argb[i], ground[i]) >= GROUND_DIFFERENCE) continue
+        reached[i] = true
+        if (i % side > 0) next += i - 1
+        if (i % side < side - 1) next += i + 1
+        if (i >= side) next += i - side
+        if (i < image.argb.size - side) next += i + side
+    }
+    return reached
 }
 
 /** [mark], as far as the disc an icon shows as lets it show, moved to the middle and sized to [MARK_REACH]. */
 private fun framed(mark: Pixels): Pixels {
     val side = mark.width
-    val marked = mark.argb.indices.filter { alpha(mark.argb[it]) > BOUNDS_ALPHA && inDisc(it, side) }
-    if (marked.isEmpty()) return mark
+    val shown = Pixels(side, side, IntArray(mark.argb.size) { if (inDisc(it, side)) mark.argb[it] else 0 })
+    val marked = shown.argb.indices.filter { alpha(shown.argb[it]) > BOUNDS_ALPHA }
+    if (marked.isEmpty()) return shown
 
     val middleX = (marked.minOf { it % side } + marked.maxOf { it % side } + 1) / 2.0
     val middleY = (marked.first() / side + marked.last() / side + 1) / 2.0
     val reach = sqrt(marked.maxOf { (it % side + 0.5 - middleX).squared() + (it / side + 0.5 - middleY).squared() })
     val zoom = (reach / side / MARK_REACH).coerceIn(MARK_ZOOM)
     return Pixels(side, side, IntArray(mark.argb.size) { i ->
-        mark.between((i % side + 0.5 - side / 2.0) * zoom + middleX, (i / side + 0.5 - side / 2.0) * zoom + middleY)
+        shown.between((i % side + 0.5 - side / 2.0) * zoom + middleX, (i / side + 0.5 - side / 2.0) * zoom + middleY)
     })
 }
 
@@ -78,7 +126,7 @@ private fun Pixels.between(x: Double, y: Double): Int {
     var g = 0.0
     var b = 0.0
     for (py in top..top + 1) for (px in left..left + 1) {
-        if (px !in 0 until width || py !in 0 until height || !inDisc(py * width + px, width)) continue
+        if (px !in 0 until width || py !in 0 until height) continue
         val color = this[px, py]
         val share = alpha(color) * (1 - abs(x - 0.5 - px)) * (1 - abs(y - 0.5 - py))
         a += share
@@ -88,75 +136,6 @@ private fun Pixels.between(x: Double, y: Double): Int {
     }
     return if (a < 0.5) 0 else argb(a.roundToInt(), (r / a).roundToInt(), (g / a).roundToInt(), (b / a).roundToInt())
 }
-
-/** Whether [fore] has a ground of its own behind its mark: it reaches the rim, or is a tile the color of [back]. */
-private fun bringsGround(fore: Pixels, back: Pixels): Boolean {
-    if (reachesRim(fore)) return true
-    val edge = edgeOf(fore) ?: return false
-    return isGround(back.argb, fore, edge)
-}
-
-/** Whether [image] is the color of the [ground] along most of its [edge]. */
-private fun isGround(ground: IntArray, image: Pixels, edge: List<Int>) =
-    edge.count { distance(image.argb[it], ground[it]) < TILE_DIFFERENCE } > edge.size * TILE_SHARE
-
-/**
- * [image] without the solid tile or disc its mark stands on, or [whole] when there is none, or nothing on it. One whose
- * edge is no plain color or gradient, as a photo's or a logo of many colors' is not, is no tile.
- */
-private fun cutOut(image: Pixels, whole: Pixels = image): Pixels {
-    val edge = edgeOf(image) ?: return whole
-    val ground = groundFrom(image, edge)
-    if (!isGround(ground, image, edge)) return whole
-    val ink = inkOn(image, ground) ?: return whole
-    return Pixels(image.width, image.height, IntArray(ink.size) { i ->
-        val there = smoothStep((ink[i] - FAINT_INK) / (SOLID_INK - FAINT_INK))
-        if (there == 0.0) return@IntArray 0
-        val color = image.argb[if (ink[i] > PURE_INK) i else pureNear(i, image.width, ink)]
-        argb((there * 255).toInt(), red(color), green(color), blue(color))
-    })
-}
-
-/** How much each pixel of [image] is mark, from 0 on its [ground] to 1, or null if nothing stands out from it. */
-private fun inkOn(image: Pixels, ground: IntArray): DoubleArray? {
-    val differences = DoubleArray(image.argb.size) { i ->
-        val color = image.argb[i]
-        // A shadow round a tile is neither its ground nor its mark.
-        if (!inDisc(i, image.width) || !isOpaque(color)) 0.0 else alpha(color) / 255.0 * distance(color, ground[i]) / 765.0
-    }
-    // Short of the very strongest, which may be a stray pixel.
-    val told = differences.filter { it >= LEAST_DIFFERENCE }.sorted()
-    if (told.isEmpty()) return null
-    val full = told[(told.size * 0.9).toInt()]
-    return DoubleArray(differences.size) { ((differences[it] / full - GROUND_SHARE) / (1 - GROUND_SHARE)).coerceIn(0.0, 1.0) }
-}
-
-/** The nearest pixel to [i] that takes none of the ground's color, or [i] itself where the mark is faint all over. */
-private fun pureNear(i: Int, side: Int, ink: DoubleArray): Int {
-    val reach = (side * SOFT_SHARE).toInt().coerceAtLeast(1)
-    var nearest = i
-    var least = Int.MAX_VALUE
-    for (dy in -reach..reach) for (dx in -reach..reach) {
-        val x = i % side + dx
-        val y = i / side + dy
-        val far = dx * dx + dy * dy
-        if (far >= least || x !in 0 until side || y !in 0 until side || ink[y * side + x] <= PURE_INK) continue
-        nearest = y * side + x
-        least = far
-    }
-    return nearest
-}
-
-/** Whether [holds] is true of the four pixels [share] of an image [side] across away from pixel [i], none of them past its edge. */
-private inline fun allAround(i: Int, side: Int, share: Double, holds: (Int) -> Boolean): Boolean {
-    val reach = (side * share).toInt().coerceAtLeast(1)
-    val x = i % side
-    val y = i / side
-    return x >= reach && x + reach < side && y >= reach && y + reach < side &&
-        holds(i - reach) && holds(i + reach) && holds(i - reach * side) && holds(i + reach * side)
-}
-
-private fun smoothStep(t: Double): Double = t.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
 
 private fun Double.squared() = this * this
 
@@ -194,7 +173,14 @@ private fun edgeOf(image: Pixels): List<Int>? {
     val wide = shape.maxOf { it % side } - shape.minOf { it % side } + 1
     val tall = shape.last() / side - shape.first() / side + 1
     if (shape.size < wide * tall * SOLID_SHARE) return null
-    return shape.filter { i -> !allAround(i, side, EDGE_SHARE) { inside[it] } }
+
+    val reach = (side * EDGE_SHARE).toInt().coerceAtLeast(1)
+    fun isInside(x: Int, y: Int) = x in 0 until side && y in 0 until side && inside[y * side + x]
+    return shape.filterNot { i ->
+        val x = i % side
+        val y = i / side
+        isInside(x - reach, y) && isInside(x + reach, y) && isInside(x, y - reach) && isInside(x, y + reach)
+    }
 }
 
 private fun inDisc(i: Int, side: Int) = fromMiddleSquared(i, side) <= 0.25
