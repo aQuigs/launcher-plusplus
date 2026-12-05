@@ -30,7 +30,7 @@ import com.sqftware.orbitlauncher.ui.theme.LocalTonalEdge
  */
 @Composable
 fun OnGround(ground: Ground, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalGround provides ground, LocalIconPlace provides IconPlace.Elsewhere, content = content)
+    CompositionLocalProvider(LocalGround provides ground, LocalIconPlace provides IconPlace.Elsewhere, LocalItemRest provides { 0f }, content = content)
 
 /**
  * A box on the ground it is composed on: a card, a tile, a setting's group, a strip. Its fill is that ground's, the lit one

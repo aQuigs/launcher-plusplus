@@ -26,10 +26,12 @@ import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -271,16 +273,24 @@ private fun starPath(radius: Float) = Path().apply {
 }
 
 /**
- * The part of one sky down the screen that lies behind this. For the home ring and its folders it comes down from the
- * ring's top to the dock, and elsewhere, where apps may fill the screen, all the way.
+ * The part of one sky down the screen that lies behind this where it rests, so a spin or a scroll carries its color
+ * along. For the home ring and its folders the sky comes down from the ring's top to the dock, and elsewhere, where apps
+ * may fill the screen, all the way, then back up for what rests below the screen.
  */
 @Composable
 private fun Modifier.iconSky(): Modifier {
     val screen = LocalWindowInfo.current.containerSize.height
-    val (top, bottom) = if (LocalIconPlace.current == IconPlace.Elsewhere) 0f to 1f else SKY_TOP to SKY_BOTTOM
-    val sky = remember(screen, top, bottom) { Brush.verticalGradient(IconSky, screen * top, screen * bottom) }
+    val elsewhere = LocalIconPlace.current == IconPlace.Elsewhere
+    val sky = remember(screen, elsewhere) {
+        if (elsewhere) Brush.verticalGradient(IconSky, 0f, screen.toFloat(), TileMode.Mirror)
+        else Brush.verticalGradient(IconSky, screen * SKY_TOP, screen * SKY_BOTTOM)
+    }
+    val rest = LocalItemRest.current
     var down by remember { mutableFloatStateOf(0f) }
-    return onGloballyPositioned { down = it.positionOnScreen().y }.drawBehind {
+    return onGloballyPositioned {
+        val root = it.findRootCoordinates()
+        down = root.positionOnScreen().y + root.localPositionOf(it, includeMotionFrameOfReference = false).y + rest()
+    }.drawBehind {
         translate(top = -down) { drawRect(sky, Offset(0f, down), size) }
     }
 }

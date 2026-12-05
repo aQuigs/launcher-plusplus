@@ -267,6 +267,12 @@ class DockSlots(val iconSize: Float, val starts: List<Float>, val glow: Float)
 val LocalIconPlace = staticCompositionLocalOf { IconPlace.Elsewhere }
 
 /**
+ * How far down its ring or list, in pixels, the item an icon is in rests while nothing is spun or scrolled. Both place
+ * their items as moving, so a position that leaves motion out lacks this.
+ */
+val LocalItemRest = compositionLocalOf { { 0f } }
+
+/**
  * How many times something done [perTurn] times a turn has been done when an angle that turns has come [turn] degrees
  * round: a whole number a turn, so it never jumps as the angle starts over.
  */

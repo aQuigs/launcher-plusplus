@@ -293,6 +293,9 @@ fun HomeRing(
     // A folder closing as it spins folds in from where it was left, though the spin itself is over.
     val foldTurn = remember(folding?.at) { Snapshot.withoutReadObservation { spin.turn } }
 
+    // Where each item rests, down from the ring's top: written as the ring is measured, before anything reads where it is.
+    val rests = remember { mutableMapOf<Part, Float>() }
+
     Layout(
         content = { CompositionLocalProvider(LocalIconPlace provides IconPlace.Ring) {
             // A folder that opens round the emblem leaves it there to close it; any other takes its place.
@@ -324,31 +327,39 @@ fun HomeRing(
                 // By its tag, which names an app or a folder once on the ring.
                 key(item.tag) {
                     // The held app is laid out apart, unseen, and is no position to drop on.
+                    val part = if (index < slots) Part.Slot(index) else Part.Held
                     val slot = if (index < slots) {
-                        Modifier.layoutId(Part.Slot(index)).testTag(item.tag).reorderSlot(rearrange, index, landsAt == index)
+                        Modifier.layoutId(part).testTag(item.tag).reorderSlot(rearrange, index, landsAt == index)
                             .foldTarget(index == foldTarget, marks.lit)
                     } else {
-                        Modifier.layoutId(Part.Held).alpha(0f)
+                        Modifier.layoutId(part).alpha(0f)
                     }
-                    CompositionLocalProvider(LocalIconPlace provides if (openFolder != null) IconPlace.OpenFolder else IconPlace.Ring) {
+                    CompositionLocalProvider(
+                        LocalIconPlace provides if (openFolder != null) IconPlace.OpenFolder else IconPlace.Ring,
+                        LocalItemRest provides remember(part) { { rests[part] ?: 0f } },
+                    ) {
                         val face = if (openFolder == null && item.tag == tomato) Modifier.tomato() else Modifier
                         SlotIcon(item, icon, onLaunch, onOpenFolder, slot, appMenu, folderMenu, unread, rearrange?.drag(index), onClearBadge, nameRoom(item), face)
                     }
                 }
+            }
+            @Composable
+            fun Going(item: RingItem, part: Part) = CompositionLocalProvider(LocalItemRest provides remember(part) { { rests[part] ?: 0f } }) {
+                SlotIcon(item, icon, onLaunch, onOpenFolder, Modifier.layoutId(part).inert(), null, null, unread, null, nameRoom = nameRoom(item))
             }
             // Only pictures of what is going: the ring stepping aside for an opening folder, and a closed folder's apps
             // going back into its planet while the ring returns and takes the touches.
             if (spreadingOut) {
                 ring.forEachIndexed { index, item ->
                     key(item.tag) {
-                        SlotIcon(item, icon, onLaunch, onOpenFolder, Modifier.layoutId(Part.Leaving(index)).inert(), null, null, unread, null, nameRoom = nameRoom(item))
+                        Going(item, Part.Leaving(index))
                     }
                 }
             }
             folding?.apps?.forEachIndexed { index, app ->
                 val item = RingItem.App(app)
                 key(item.tag) {
-                    SlotIcon(item, icon, onLaunch, onOpenFolder, Modifier.layoutId(Part.Folding(index)).inert(), null, null, unread, null, nameRoom = nameRoom(item))
+                    Going(item, Part.Folding(index))
                 }
             }
             if (spreadingOut) Spacer(Modifier.layoutId(Part.Shield).inert())
@@ -444,8 +455,17 @@ fun HomeRing(
         val (laidFolderRadius, folderIconSize) = folderLaid
         val folderRadius = openFolderRadius(folderLook, laidFolderRadius, folderIconSize, boxWidth, boxHeight)
         val centreSize = (side * EMBLEM_FRACTION).roundToInt()
+        fun rest(part: Part, slot: Pair<Float, Float>, radius: Float, size: Float) {
+            rests[part] = boxHeight / 2 + slot.second * radius - size / 2
+        }
         val placeables = measurables.map { measurable ->
             val part = measurable.layoutId as Part
+            when (part) {
+                is Part.Slot -> rest(part, slotAt(part.index, slots), radius, iconSize)
+                is Part.Leaving -> rest(part, ringSlotOffset(part.index, ring.size), ringRadius, ringIconSize)
+                is Part.Folding -> rest(part, folderSlotOffset(part.index, folderApps.size), folderRadius, folderIconSize)
+                else -> Unit
+            }
             val size = when (part) {
                 Part.Emblem, Part.Planet -> centreSize
                 is Part.Slot -> iconSize.roundToInt()
@@ -514,15 +534,20 @@ fun HomeRing(
                         scaleX = lerp(slotSize / (centreSize * CENTRE_PLANET), 1f, out)
                         scaleY = scaleX
                     }
-                    is Part.Slot -> when {
-                        openFolder != null -> placeable.placeSpiralling(part.index, slots, radius, turn)
-                        folding != null -> placeable.placeDrifting(part.index)
-                        // On a layer, so a spin moves it without drawing the ring again.
-                        else -> placeable.placeAt(slotAt(part.index, slots, radius)) {}
+                    // Items are placed as moving, as a scroll places what it holds, so a theme can leave the move out.
+                    is Part.Slot -> withMotionFrameOfReferencePlacement {
+                        when {
+                            openFolder != null -> placeable.placeSpiralling(part.index, slots, radius, turn)
+                            folding != null -> placeable.placeDrifting(part.index)
+                            // On a layer, so a spin moves it without drawing the ring again.
+                            else -> placeable.placeAt(slotAt(part.index, slots, radius)) {}
+                        }
                     }
                     Part.Held -> placeable.place(0, 0)
-                    is Part.Leaving -> placeable.placeDrifting(part.index)
-                    is Part.Folding -> placeable.placeSpiralling(part.index, centred?.apps?.size ?: 1, folderRadius, foldTurn.toDouble())
+                    is Part.Leaving -> withMotionFrameOfReferencePlacement { placeable.placeDrifting(part.index) }
+                    is Part.Folding -> withMotionFrameOfReferencePlacement {
+                        placeable.placeSpiralling(part.index, folderApps.size, folderRadius, foldTurn.toDouble())
+                    }
                     Part.Shield -> placeable.place(0, 0)
                 }
             }
