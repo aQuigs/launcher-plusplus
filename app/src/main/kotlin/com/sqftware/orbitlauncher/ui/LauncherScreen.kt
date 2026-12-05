@@ -1817,7 +1817,7 @@ fun LauncherScreen(
                                                         onLaunch = launch,
                                                         onOpenFolder = { if (active) tapFolder(page.id, it.at) },
                                                         modifier = Modifier.dropZone(page) { copy(dock = it) }
-                                                            .blurredBehindFolder(folderBackdrop) { if (open?.at?.holder == HomePlace.Dock) 0f else behindFolder() },
+                                                            .blurredBehindFolder(folderBackdrop, behindFolder),
                                                         highlighted = page == inView && dropPlace == HomePlace.Dock,
                                                         menu = dockMenu.takeIf { active },
                                                         folderMenu = folderMenu.takeIf { active },
