@@ -44,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -281,15 +283,16 @@ fun AppDrawer(
                 )
             }
             Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.ime)) {
+                val grid = if (searching) matchesState else gridState
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(if (style.layout == DrawerLayout.Grid) GRID_COLUMNS else 1),
-                    state = if (searching) matchesState else gridState,
+                    state = grid,
                     contentPadding = PaddingValues(end = if (showsRail) RAIL_WIDTH else 0.dp),
                     modifier = Modifier.fillMaxSize().testTag(AppDrawerTags.LIST),
                 ) {
                     when {
                         searching && matches.isEmpty() -> fullWidth(contentType = "empty") { EmptyNote("No apps match") }
-                        searching -> apps(matches, entry, detail)
+                        searching -> apps(matches, entry, detail, grid)
                         else -> {
                             if (askForUsage) {
                                 fullWidth(key = "usage", contentType = "usage") {
@@ -305,10 +308,10 @@ fun AppDrawer(
                             if (alphabetical) {
                                 sections.forEach { section ->
                                     if (headed) fullWidth(key = section.initial, contentType = "header") { SectionHeader(section.initial) }
-                                    apps(section.apps, entry, detail)
+                                    apps(section.apps, entry, detail, grid)
                                 }
                             } else {
-                                apps(ordered, entry, detail)
+                                apps(ordered, entry, detail, grid)
                             }
                         }
                     }
@@ -423,8 +426,21 @@ private const val GRID_COLUMNS = 4
 private fun LazyGridScope.fullWidth(key: Any? = null, contentType: Any? = null, content: @Composable () -> Unit) =
     item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = contentType) { content() }
 
-private fun LazyGridScope.apps(apps: List<AppEntry>, entry: DrawerEntry, detail: (AppEntry) -> String?) =
-    items(apps, key = { it.key }, contentType = { "app" }) { app -> entry.Show(app, detail(app)) }
+private fun LazyGridScope.apps(apps: List<AppEntry>, entry: DrawerEntry, detail: (AppEntry) -> String?, grid: LazyGridState) =
+    items(apps, key = { it.key }, contentType = { "app" }) { app ->
+        val rowHeight = with(LocalDensity.current) { entry.layout.rowHeight.toPx() }
+        val rest = remember(app.key, grid, rowHeight) {
+            { rowHeight * (grid.layoutInfo.visibleItemsInfo.find { it.key == app.key }?.row ?: 0) }
+        }
+        CompositionLocalProvider(LocalItemRest provides rest) { entry.Show(app, detail(app)) }
+    }
+
+/** About how tall a row of apps is, near enough to tell where in the list one rests. */
+private val DrawerLayout.rowHeight
+    get() = when (this) {
+        DrawerLayout.List -> ROW_ICON_SIZE + Spacing.Tight * 2
+        DrawerLayout.Grid -> GRID_ICON_SIZE + 38.dp
+    }
 
 /** What every app in the drawer is shown with, in its [layout]: a row, or a cell of the grid. */
 private data class DrawerEntry(
