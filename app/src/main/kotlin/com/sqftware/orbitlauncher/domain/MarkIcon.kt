@@ -18,8 +18,8 @@ private const val GROUND_SHARE = 0.85
 /** How far in a mark's soft edge, which takes some of the ground's color, reaches, as a share of the icon. */
 private const val SOFT_SHARE = 0.015
 
-/** The least alpha, of 255, that counts toward a mark's bounds. */
-private const val BOUNDS_ALPHA = 77
+/** The alpha, of 255, up to which a pixel is a gloss or a shadow over the icon's own ground, not mark; it fades in over as much again. */
+private const val FAINT_ALPHA = 51
 
 /** How far from the middle a mark reaches, as a share of the icon, and how far it may be shrunk and grown to. */
 private const val MARK_REACH = 0.335
@@ -101,11 +101,11 @@ private fun reached(image: Pixels, ground: IntArray, edge: List<Int>): BooleanAr
     return reached
 }
 
-/** [mark], as far as the disc an icon shows as lets it show, moved to the middle and sized to [MARK_REACH]. */
+/** [mark] without its faint parts, as far as the disc an icon shows as lets it show, moved to the middle and sized to [MARK_REACH]. */
 private fun framed(mark: Pixels): Pixels {
     val side = mark.width
-    val shown = Pixels(side, side, IntArray(mark.argb.size) { if (inDisc(it, side)) mark.argb[it] else 0 })
-    val marked = shown.argb.indices.filter { alpha(shown.argb[it]) > BOUNDS_ALPHA }
+    val shown = Pixels(side, side, IntArray(mark.argb.size) { if (inDisc(it, side)) withoutFaint(mark.argb[it]) else 0 })
+    val marked = shown.argb.indices.filter { alpha(shown.argb[it]) > FAINT_ALPHA }
     if (marked.isEmpty()) return shown
 
     val middleX = (marked.minOf { it % side } + marked.maxOf { it % side } + 1) / 2.0
@@ -115,6 +115,11 @@ private fun framed(mark: Pixels): Pixels {
     return Pixels(side, side, IntArray(mark.argb.size) { i ->
         shown.between((i % side + 0.5 - side / 2.0) * zoom + middleX, (i / side + 0.5 - side / 2.0) * zoom + middleY)
     })
+}
+
+private fun withoutFaint(color: Int): Int {
+    val there = ((alpha(color) - FAINT_ALPHA) / FAINT_ALPHA.toDouble()).coerceIn(0.0, 1.0)
+    return argb((alpha(color) * there).roundToInt(), red(color), green(color), blue(color))
 }
 
 /** The color at [x], [y], read between the pixels round it, each counting by its alpha so a clear one does not tint the rest. */

@@ -85,6 +85,14 @@ class MarkIconTest {
     }
 
     @Test
+    fun aGlossOverTheGroundIsNoPartOfTheMark() {
+        val fore = image(108) { x, y -> hypot(x - 53.5, y - 53.5).let { if (it < 16) red else if (it < 34) 0x2AFFFFFF else 0 } }
+        val icon = markIcon(IconLayers(fore, image(108) { _, _ -> blue }))
+        assertEquals(red, icon.middle())
+        assertEquals(0, alpha(icon[36, 6]))
+    }
+
+    @Test
     fun whatAMarkEnclosesStaysAndItsPalePartsAreSolid() {
         val yellow = 0xFFFBBC04.toInt()
         val tile = image(72) { x, y -> hypot(x - 35.5, y - 35.5).let { if (it < 6) WHITE else if (it >= 18) WHITE else if (x < 36) BLACK else yellow } }
