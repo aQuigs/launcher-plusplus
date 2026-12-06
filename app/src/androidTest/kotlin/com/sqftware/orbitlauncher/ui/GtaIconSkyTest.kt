@@ -34,7 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-/** Every icon's mark is clear here, so an icon shows only the sky behind it. */
+/** Every icon's mark is clear here, so an icon shows only the sky, or in the dock the sea, behind it. */
 @RunWith(AndroidJUnit4::class)
 class GtaIconSkyTest {
     @get:Rule

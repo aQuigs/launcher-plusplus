@@ -307,7 +307,7 @@ private fun Modifier.iconSky(): Modifier {
     }
 }
 
-/** The [slot]'s share of one sea along the dock, from left to right, so it goes with the dock as its page is swiped. */
+/** The [slot]'s share of one sea along the dock, from left to right, behind each image in it, so it goes with the dock as its page is swiped. */
 private fun Modifier.iconSea(slot: DockSlot) = drawWithCache {
     val fromLeft = if (layoutDirection == LayoutDirection.Ltr) slot.index else slot.count - 1 - slot.index
     val sea = Brush.horizontalGradient(IconSea, -fromLeft * size.width, (slot.count - fromLeft) * size.width)
