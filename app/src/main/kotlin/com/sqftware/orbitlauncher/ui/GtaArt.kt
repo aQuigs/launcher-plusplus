@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.em
@@ -52,6 +53,7 @@ import com.sqftware.orbitlauncher.ui.theme.Condensed
 import com.sqftware.orbitlauncher.ui.theme.GtaHudColors
 import com.sqftware.orbitlauncher.ui.theme.HeadingDisc
 import com.sqftware.orbitlauncher.ui.theme.HeadingRing
+import com.sqftware.orbitlauncher.ui.theme.IconSea
 import com.sqftware.orbitlauncher.ui.theme.IconSky
 import com.sqftware.orbitlauncher.ui.theme.RingColors
 import com.sqftware.orbitlauncher.ui.theme.WantedLit
@@ -122,10 +124,20 @@ object GtaArt : HudArt(GtaHud, drift = null) {
         return if (LocalIconPlace.current == IconPlace.OpenFolder) Modifier.wheelTile().then(disc) else disc
     }
 
-    /** An app's mark over its part of one sky down the screen; an app's own icon, while the theme's are off, as it is. */
+    /**
+     * An app's mark over its part of one sky down the screen, or in the dock, of the sea along it; an app's own icon, while
+     * the theme's are off, as it is.
+     */
     @Composable
-    override fun IconImage(icon: DrawnIcon, modifier: Modifier) =
-        super.IconImage(icon, if (icon.style == IconStyle.Mark) modifier.iconSky() else modifier)
+    override fun IconImage(icon: DrawnIcon, modifier: Modifier) {
+        val dockSlot = LocalDockSlot.current
+        val ground = when {
+            icon.style != IconStyle.Mark -> Modifier
+            dockSlot != null -> Modifier.iconSea(dockSlot)
+            else -> Modifier.iconSky()
+        }
+        super.IconImage(icon, modifier.then(ground))
+    }
 
     /** The wheel's middle: the folder's name, as the game names the weapon picked, coming in as its apps go out to their tiles. */
     @Composable
@@ -293,6 +305,13 @@ private fun Modifier.iconSky(): Modifier {
     }.drawBehind {
         translate(top = -down) { drawRect(sky, Offset(0f, down), size) }
     }
+}
+
+/** The [slot]'s share of one sea along the dock, from left to right, so it goes with the dock as its page is swiped. */
+private fun Modifier.iconSea(slot: DockSlot) = drawWithCache {
+    val fromLeft = if (layoutDirection == LayoutDirection.Ltr) slot.index else slot.count - 1 - slot.index
+    val sea = Brush.horizontalGradient(IconSea, -fromLeft * size.width, (slot.count - fromLeft) * size.width)
+    onDrawBehind { drawRect(sea) }
 }
 
 /** A closed folder's dark chip and its hairline, drawn on the whole item. */

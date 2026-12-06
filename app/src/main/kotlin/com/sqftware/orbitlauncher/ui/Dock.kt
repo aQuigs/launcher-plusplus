@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -68,14 +69,17 @@ fun Dock(
     Layout(
         content = {
             val landsAt = rearrange?.arriving?.to ?: rearrange?.moving?.at
-            (rearrange?.shown(items) ?: items).forEachIndexed { index, item ->
+            val shown = rearrange?.shown(items) ?: items
+            shown.forEachIndexed { index, item ->
                 val tag = when (item) {
                     is RingItem.App -> DockTags.slot(item.app)
                     is RingItem.Folder -> DockTags.folder(item.at.index)
                 }
                 key(tag) {
                     val slot = Modifier.testTag(tag).reorderSlot(rearrange, index, landsAt == index).foldTarget(index == foldTarget, marks.lit)
-                    SlotIcon(item, icon, onLaunch, onOpenFolder, slot, menu, folderMenu, unread, rearrange?.drag(index), onClearBadge)
+                    CompositionLocalProvider(LocalDockSlot provides DockSlot(index, shown.size)) {
+                        SlotIcon(item, icon, onLaunch, onOpenFolder, slot, menu, folderMenu, unread, rearrange?.drag(index), onClearBadge)
+                    }
                 }
             }
         },

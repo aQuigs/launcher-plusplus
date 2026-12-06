@@ -22,10 +22,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.orbitlauncher.domain.AppEntry
 import com.sqftware.orbitlauncher.domain.DrawerLayout
 import com.sqftware.orbitlauncher.domain.DrawerStyle
 import com.sqftware.orbitlauncher.domain.IconStyle
 import com.sqftware.orbitlauncher.domain.Theme
+import com.sqftware.orbitlauncher.ui.theme.IconSea
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -75,6 +77,18 @@ class GtaIconSkyTest {
 
         assertTrue("the ring turned", top.getUnclippedBoundsInRoot().top > from + 20.dp)
         assertKept(color, top.color())
+    }
+
+    @Test
+    fun theDockIsASeaFromTealToViolet() {
+        val apps = alphabet.take(4)
+        show { Dock(apps.asRingItems(), icon, onLaunch = {}, onOpenFolder = {}) }
+
+        fun ends(app: AppEntry) = compose.onNodeWithTag(DockTags.slot(app)).captureToImage().toPixelMap().let { it[4, it.height / 2] to it[it.width - 5, it.height / 2] }
+        val (first, last) = ends(apps.first()).first to ends(apps.last()).second
+        assertKept(IconSea.first(), first)
+        assertKept(IconSea.last(), last)
+        assertKept(ends(apps[0]).second, ends(apps[1]).first)
     }
 
     @Test

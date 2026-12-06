@@ -264,7 +264,13 @@ fun flatVeil(veil: Color): DrawScope.(alpha: Float, topLeft: Offset, size: Size)
 /** The dock's slots as laid out on its row: each icon [iconSize] across, the nth starting [starts] along, and how much it [glow]s. */
 class DockSlots(val iconSize: Float, val starts: List<Float>, val glow: Float)
 
+/** Which of the dock's [count] slots an icon is in, from its start. */
+data class DockSlot(val index: Int, val count: Int)
+
 val LocalIconPlace = staticCompositionLocalOf { IconPlace.Elsewhere }
+
+/** The dock's slot an icon is in, if it is in the dock. */
+val LocalDockSlot = compositionLocalOf<DockSlot?> { null }
 
 /**
  * How far down its ring or list, in pixels, the item an icon is in rests while nothing is spun or scrolled. Both place
