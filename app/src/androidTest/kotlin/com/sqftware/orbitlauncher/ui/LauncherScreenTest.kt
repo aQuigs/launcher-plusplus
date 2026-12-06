@@ -63,6 +63,7 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.lifecycle.Lifecycle
@@ -3632,6 +3633,27 @@ class LauncherScreenTest {
         compose.onRoot().performTouchInput { swipe(start = handle, end = Offset(handle.x, top + height / 4)) }
 
         assertDrawerOpen(true)
+    }
+
+    @Test
+    fun aFlingIntoTheEndOfTheDrawersListLeavesTheDrawerInPlace() {
+        val listed = alphabet.take(30)
+        apps = listed
+        show()
+        compose.drawerHandle().performClick()
+        compose.waitForIdle()
+        val open = compose.drawerHandle().getUnclippedBoundsInRoot().top
+
+        compose.mainClock.autoAdvance = false
+        compose.appList().performTouchInput { swipeUp(durationMillis = 100) }
+        val tops = List(120) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.drawerHandle().getUnclippedBoundsInRoot().top
+        }
+        compose.mainClock.autoAdvance = true
+
+        compose.onNodeWithText(listed.last().label).assertIsDisplayed()
+        assertEquals(setOf(open), tops.toSet())
     }
 
     @Test

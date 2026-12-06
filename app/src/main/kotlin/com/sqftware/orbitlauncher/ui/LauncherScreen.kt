@@ -1522,8 +1522,8 @@ fun LauncherScreen(
 
                         val offset = drawerState.requireOffset()
                         val open = drawerRaised()
-                        // A fling into the end of the list settles the open sheet with a bounce past the top. The sheet is placed
-                        // at its rounded offset, so the gap is rounded too, or the join shows a seam.
+                        // Opened with a tap, the sheet springs a little past the top. It is placed at its rounded offset, so the gap
+                        // is rounded too, or the join shows a seam.
                         val lifted = (-offset.roundToInt()).coerceAtLeast(0)
                         with(ground) { drawVeil(open, Offset(0f, size.height - lifted), Size(size.width, bottom - size.height + lifted)) }
                     },
