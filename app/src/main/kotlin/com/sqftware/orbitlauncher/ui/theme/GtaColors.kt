@@ -67,8 +67,8 @@ val StarGlint = Color(0xFFFFF4FA).copy(alpha = 0.7f)
 /** The sky down the screen that apps' marks are cut from, from the violet overhead to the orange over the sea. */
 val IconSky = listOf(Color(0xFF4A1D9A), Color(0xFF9A25A6), Color(0xFFF03A93), Color(0xFFFB5F6B), Color(0xFFF5793F), Color(0xFFEE8A1F))
 
-/** The sea along the dock that apps' marks are cut from, from the shallows' teal to the violet far out. */
-val IconSea = listOf(Color(0xFF12B8A0), Color(0xFF1592C4), Color(0xFF3B4FC4), Color(0xFF5A2AA8))
+/** The sea along the dock that apps' marks are cut from, from the violet far out to the shallows' teal. */
+val IconSea = listOf(Color(0xFF5A2AA8), Color(0xFF3B4FC4), Color(0xFF1592C4), Color(0xFF12B8A0))
 
 /** The sea from the horizon in, the sun's glitter on it, and the palms and shore black against it all. */
 val SunsetSea = listOf(Color(0xFF3A1258), Color(0xFF080318))
