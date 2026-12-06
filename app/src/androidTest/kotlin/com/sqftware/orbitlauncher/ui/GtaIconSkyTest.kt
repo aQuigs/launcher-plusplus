@@ -80,7 +80,7 @@ class GtaIconSkyTest {
     }
 
     @Test
-    fun theDockIsASeaFromTealToViolet() {
+    fun theDockIsASeaFromVioletToTeal() {
         val apps = alphabet.take(4)
         show { Dock(apps.asRingItems(), icon, onLaunch = {}, onOpenFolder = {}) }
 
