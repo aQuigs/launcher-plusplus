@@ -99,22 +99,15 @@ object AtlasArt : ThemeArt {
     }
 
     /** A track through the slots, with a mark every five degrees inside it and a longer one at each point of the compass. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit = tickedTrack(
-        centre,
-        slots,
-        radius,
-        iconSize,
-        colours,
-        minor = ticks(centre, 72, radius - 3.dp.toPx(), radius) { it % 9 != 0 },
-        major = ticks(centre, 8, radius - 7.dp.toPx(), radius + 2.dp.toPx()) { true },
-        majorWidth = 1.5.dp,
-    )
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit =
+        tickedTrack(
+            track,
+            iconSize,
+            colours,
+            minor = track.ticks(72, -3.dp.toPx(), 0f) { it % 9 != 0 },
+            major = track.ticks(8, -7.dp.toPx(), 2.dp.toPx()) { true },
+            majorWidth = 1.5.dp,
+        )
 
     @Composable
     override fun folderWear(folder: RingItem.Folder): FolderWear {

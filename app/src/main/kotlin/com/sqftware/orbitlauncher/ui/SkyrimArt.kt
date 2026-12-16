@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.sqftware.orbitlauncher.domain.RingItem
-import com.sqftware.orbitlauncher.domain.turnBetween
 import com.sqftware.orbitlauncher.ui.theme.Condensed
 import com.sqftware.orbitlauncher.ui.theme.RingColors
 import com.sqftware.orbitlauncher.ui.theme.ShieldBoardDark
@@ -89,14 +88,11 @@ object SkyrimArt : HudArt(SkyrimHud, Snowfall) {
      * The skills menu's constellation: the slots joined star to star by pale lines, each sending a branch out to a small
      * star of its own, over faint stars and a cool nebula. A ring of fewer slots is a hairline track instead.
      */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
-        if (slots.size < MIN_CONSTELLATION) return hairlineTrack(centre, slots, radius, iconSize, colours)
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
+        if (track.slots.size < MIN_CONSTELLATION) return hairlineTrack(track, iconSize, colours)
+        val centre = track.centre
+        val radius = track.radius
+        val slots = track.slots
         val line = Stroke(1.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2)) } }
         val lines = Path().apply {
@@ -306,25 +302,19 @@ private fun hairlinedBox(ground: PanelGround): Modifier {
 }
 
 /** A hairline track, with a small diamond midway between each pair of slots, as the game studs its lines. */
-private fun CacheDrawScope.hairlineTrack(
-    centre: Offset,
-    slots: List<Offset>,
-    radius: Float,
-    iconSize: Float,
-    colours: RingColors,
-): DrawScope.(glow: Float, alpha: Float) -> Unit {
-    val track = Stroke(1.dp.toPx())
+private fun CacheDrawScope.hairlineTrack(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
+    val slots = track.slots
+    val line = track.path()
+    val stroke = Stroke(1.dp.toPx())
     val half = 3.dp.toPx()
     val studs = Path().apply {
         if (slots.size < 2) return@apply
         slots.indices.forEach { i ->
-            val a = slots[i] - centre
-            val b = slots[(i + 1) % slots.size] - centre
-            // Half the turn from one slot to the next; two slots face each other, so each gap gets half a turn the same way.
-            val turn = if (slots.size == 2) PI.toFloat() else turnBetween(a.x, a.y, b.x, b.y)
-            val angle = atan2(a.y, a.x) + turn / 2
-            val at = centre + Offset(cos(angle) * radius, sin(angle) * radius)
-            addPath(diamond(at, half, half * 0.6f, angle + PI.toFloat() / 2))
+            // Halfway round the track to the next slot; two slots face each other, so each gap gets half of it the same way.
+            val along = track.between(i)
+            val at = track.at(along)
+            val out = track.outward(along)
+            addPath(diamond(at, half, half * 0.6f, atan2(out.y, out.x) + PI.toFloat() / 2))
         }
     }
     val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2)) } }
@@ -332,7 +322,7 @@ private fun CacheDrawScope.hairlineTrack(
         if (alpha > 0f) {
             val ink = colours.mark.copy(alpha = (0.35f + 0.45f * glow) * alpha)
             clipPath(discs, ClipOp.Difference) {
-                drawCircle(ink, radius, centre, style = track)
+                drawPath(line, ink, style = stroke)
             }
             drawPath(studs, ink)
         }

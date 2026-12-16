@@ -101,20 +101,13 @@ object PaperArt : ThemeArt {
     }
 
     /** A length of washi tape through the slots, its pieces laid lighter and heavier by turns, kept clear of the slots' discs. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
         val band = Stroke(4.dp.toPx())
-        val oval = Rect(centre, radius)
-        val piece = 360f / WASHI_PIECES
         val heavy = Path()
         val light = Path()
-        repeat(WASHI_PIECES) { (if (it % 2 == 0) heavy else light).addArc(oval, it * piece, piece) }
-        val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
+        // From a quarter of the way round, at the right where the first piece has always been laid.
+        repeat(WASHI_PIECES) { (if (it % 2 == 0) heavy else light).addPath(track.stretch(0.25f + it.toFloat() / WASHI_PIECES, 0.25f + (it + 1f) / WASHI_PIECES)) }
+        val discs = Path().apply { track.slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
         return { glow, alpha ->
             if (alpha > 0f) {
                 val laid = (0.3f + 0.3f * glow) * alpha

@@ -81,18 +81,13 @@ private const val CAP_CRIMPS = 21
  */
 object FalloutArt : HudArt(PipBoyHud, Dust) {
     /** A gauge's scale: short marks round the ring and long ones every fifth, standing out from the track. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit = tickedTrack(
-        centre, slots, radius, iconSize, colours,
-        minor = ticks(centre, GAUGE_TICKS, radius, radius + 4.dp.toPx()) { it % GAUGE_MAJOR != 0 },
-        major = ticks(centre, GAUGE_TICKS, radius - 3.dp.toPx(), radius + 9.dp.toPx()) { it % GAUGE_MAJOR == 0 },
-        majorWidth = 1.5.dp,
-    )
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit =
+        tickedTrack(
+            track, iconSize, colours,
+            minor = track.ticks(GAUGE_TICKS, 0f, 4.dp.toPx()) { it % GAUGE_MAJOR != 0 },
+            major = track.ticks(GAUGE_TICKS, -3.dp.toPx(), 9.dp.toPx()) { it % GAUGE_MAJOR == 0 },
+            majorWidth = 1.5.dp,
+        )
 
     @Composable
     override fun folderWear(folder: RingItem.Folder): FolderWear = when (LocalFolderStyle.current.look) {

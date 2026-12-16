@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.sqftware.orbitlauncher.domain.FolderLook
 import com.sqftware.orbitlauncher.domain.RingItem
+import com.sqftware.orbitlauncher.domain.RingShape
 import com.sqftware.orbitlauncher.ui.theme.InkEdge
 import com.sqftware.orbitlauncher.ui.theme.InkHeart
 import com.sqftware.orbitlauncher.ui.theme.InkWash
@@ -102,23 +103,17 @@ object InkArt : ThemeArt {
     }
 
     /** An ensō through the slots: one brush stroke pressed in at the top right, thinning as it goes round to a dry tail. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
-        val stroke = brush(centre, radius, from = 30f, sweep = 318f, width = 4.dp.toPx())
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
+        val stroke = brush(track, from = 30f, sweep = 318f, width = 4.dp.toPx())
         val dry = Stroke(1.dp.toPx())
-        val dryAt = radius + 5.dp.toPx()
-        val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
+        val dryStreak = track.stretch(70f / 360, 220f / 360, 5.dp.toPx())
+        val discs = Path().apply { track.slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
         return { glow, alpha ->
             if (alpha > 0f) {
                 clipPath(discs, ClipOp.Difference) {
                     drawPath(stroke, colours.mark.copy(alpha = (0.35f + 0.3f * glow) * alpha))
                     val streak = colours.starLine.copy(alpha = (colours.starLine.alpha * 0.5f + 0.2f * glow) * alpha)
-                    drawArc(streak, 30f + 40f - 90f, 150f, false, centre - Offset(dryAt, dryAt), Size(dryAt * 2, dryAt * 2), style = dry)
+                    drawPath(dryStreak, streak, style = dry)
                 }
             }
         }
@@ -179,17 +174,17 @@ private class Landscape(density: Density, size: Size) {
 }
 
 /**
- * One brush stroke round [centre] at [radius], from [from] degrees clockwise from the top through [sweep], [width] wide
+ * One brush stroke along [track], from [from] degrees' share of the way round from its top through [sweep], [width] wide
  * where it presses hardest: the brush presses in quickly, wavers a little, and lifts off slowly to a thin tail.
  */
-private fun brush(centre: Offset, radius: Float, from: Float, sweep: Float, width: Float) = Path().apply {
+private fun brush(track: RingTrack, from: Float, sweep: Float, width: Float) = Path().apply {
     val steps = 120
     fun half(step: Int): Float {
         val along = step / steps.toFloat()
         val pressed = minOf(1f, along / 0.06f) * (1f - 0.8f * along)
         return width / 2 * pressed * (1f + 0.1f * sin(along * 23f))
     }
-    fun at(step: Int, side: Float) = centre + direction(from + sweep * step / steps) * (radius + side * half(step))
+    fun at(step: Int, side: Float) = track.at((from + sweep * step / steps) / 360f, side * half(step))
     at(0, 1f).let { moveTo(it.x, it.y) }
     for (step in 1..steps) at(step, 1f).let { lineTo(it.x, it.y) }
     for (step in steps downTo 0) at(step, -1f).let { lineTo(it.x, it.y) }
@@ -215,7 +210,7 @@ private fun DrawScope.seal(centre: Offset, side: Float, inset: Float) {
 private fun Modifier.enso(): Modifier = drawWithCache {
     val half = size.minDimension / 2
     val centre = size.center
-    val stroke = brush(centre, half * 0.94f, from = 200f, sweep = 330f, width = half * 0.16f)
+    val stroke = brush(RingTrack(RingShape.Circle.slots(0), centre, half * 0.94f), from = 200f, sweep = 330f, width = half * 0.16f)
     val line = Stroke(1.dp.toPx())
     val edge = Stroke(3.dp.toPx())
     val outline = Stroke(1.5.dp.toPx())

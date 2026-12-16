@@ -101,15 +101,10 @@ object GtaArt : HudArt(GtaHud, drift = null) {
     override val folderBackdrop = FolderBackdrop(blur = 16.dp, veil = WheelVeil)
 
     /** No track: the game leaves its world clear, so the ring is drawn only as the place an app being dragged would land. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
-        val line = Stroke(1.dp.toPx())
-        return { glow, alpha -> if (glow > 0f) drawCircle(colours.lit.copy(alpha = colours.lit.alpha * glow * alpha), radius, centre, style = line) }
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
+        val line = track.path()
+        val stroke = Stroke(1.dp.toPx())
+        return { glow, alpha -> if (glow > 0f) drawPath(line, colours.lit.copy(alpha = colours.lit.alpha * glow * alpha), style = stroke) }
     }
 
     /** A closed folder is a dark chip with a hairline round it, its previews on it. */

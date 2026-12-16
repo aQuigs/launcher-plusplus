@@ -39,6 +39,7 @@ import com.sqftware.orbitlauncher.domain.AppEntry
 import com.sqftware.orbitlauncher.domain.FolderLook
 import com.sqftware.orbitlauncher.domain.HomePlace
 import com.sqftware.orbitlauncher.domain.RingItem
+import com.sqftware.orbitlauncher.domain.RingShape
 import com.sqftware.orbitlauncher.domain.Theme
 import com.sqftware.orbitlauncher.domain.UnreadCounts
 import com.sqftware.orbitlauncher.domain.ringLayout
@@ -62,6 +63,7 @@ class HomeRingTest {
     private var folderLook by mutableStateOf(FolderLook.Rim)
     private var shownHint by mutableStateOf<String?>(null)
     private var names by mutableStateOf(false)
+    private var shape by mutableStateOf(RingShape.Circle)
     private var direction by mutableStateOf(LayoutDirection.Ltr)
 
     private fun show(
@@ -103,6 +105,7 @@ class HomeRingTest {
                             onClearBadge = onClearBadge,
                             names = names,
                             spin = spin,
+                            shape = shape,
                         )
                     }
                 }
@@ -187,10 +190,32 @@ class HomeRingTest {
             ring = alphabet.take(count).asRingItems()
             compose.waitForIdle()
 
-            val expected = ringLayout(RING_ICON_SIZE.value, side, count, RING_EDGE_MARGIN.value)
+            val expected = ringLayout(RING_ICON_SIZE.value, side, RingShape.Circle.slots(count), RING_EDGE_MARGIN.value)
             val top = compose.ringSlot(alphabet[0]).getUnclippedBoundsInRoot()
             assertEquals("the size of $count icons", expected.iconSize, top.width.value, 1f)
             assertEquals("the radius of $count icons", expected.radius, (page.top + page.bottom - top.top - top.bottom).value / 2, 1f)
+        }
+    }
+
+    @Test
+    fun iconsSitRoundTheShapeOfTheRingLayoutForIt() {
+        val eight = alphabet.take(8)
+        show(eight)
+        val page = compose.onRoot().getUnclippedBoundsInRoot()
+        val side = min(page.width.value, page.height.value)
+
+        RingShape.entries.forEach { picked ->
+            shape = picked
+            compose.waitForIdle()
+
+            val laid = ringLayout(RING_ICON_SIZE.value, side, picked.slots(eight.size), RING_EDGE_MARGIN.value)
+            eight.forEachIndexed { index, app ->
+                val (dx, dy) = picked.slots(eight.size).offset(index)
+                val icon = compose.ringSlot(app).getUnclippedBoundsInRoot()
+                assertEquals("$picked: size of icon $index", laid.iconSize, icon.width.value, 1f)
+                assertEquals("$picked: icon $index across", page.middle.x + dx * laid.radius, icon.middle.x, 1f)
+                assertEquals("$picked: icon $index down", page.middle.y + dy * laid.radius, icon.middle.y, 1f)
+            }
         }
     }
 

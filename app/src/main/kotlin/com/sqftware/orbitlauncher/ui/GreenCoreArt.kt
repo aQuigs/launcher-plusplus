@@ -102,31 +102,26 @@ object GreenCoreArt : ThemeArt {
     }
 
     /** A wireframe tube through the slots: two rails and the rungs round it, kept clear of the slots' discs. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
         val tube = 4.dp.toPx()
         val depth = 1.5.dp.toPx()
         val line = Stroke(0.75.dp.toPx())
         val rails = Path().apply {
-            addOval(Rect(centre, radius - tube))
-            addOval(Rect(centre, radius + tube))
+            addPath(track.path(-tube))
+            addPath(track.path(tube))
         }
         val rungs = Path()
         repeat(RUNGS) { rung ->
-            val out = direction(rung * 360f / RUNGS)
+            val middle = track.at(rung.toFloat() / RUNGS)
+            val out = track.outward(rung.toFloat() / RUNGS)
             val along = Offset(-out.y, out.x)
             repeat(RUNG_POINTS + 1) { point ->
                 val turned = point * 2 * PI.toFloat() / RUNG_POINTS
-                val at = centre + out * (radius + tube * cos(turned)) + along * (depth * sin(turned))
+                val at = middle + out * (tube * cos(turned)) + along * (depth * sin(turned))
                 if (point == 0) rungs.moveTo(at.x, at.y) else rungs.lineTo(at.x, at.y)
             }
         }
-        val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
+        val discs = Path().apply { track.slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
         return { glow, alpha ->
             if (alpha > 0f) {
                 clipPath(discs, ClipOp.Difference) {

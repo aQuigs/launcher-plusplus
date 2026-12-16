@@ -48,6 +48,7 @@ import com.sqftware.orbitlauncher.apps.SharedPreferencesPageLayoutStore
 import com.sqftware.orbitlauncher.apps.SharedPreferencesPickTipStore
 import com.sqftware.orbitlauncher.apps.SharedPreferencesReorderModeStore
 import com.sqftware.orbitlauncher.apps.SharedPreferencesRingPagesStore
+import com.sqftware.orbitlauncher.apps.SharedPreferencesRingShapeStore
 import com.sqftware.orbitlauncher.apps.SharedPreferencesRingSpinStore
 import com.sqftware.orbitlauncher.apps.SharedPreferencesSpinStatsStore
 import com.sqftware.orbitlauncher.apps.SharedPreferencesThemeStore
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
         val ambientMotionStore = SharedPreferencesAmbientMotionStore(this)
         val appNamesStore = SharedPreferencesAppNamesStore(this)
         val ringSpinStore = SharedPreferencesRingSpinStore(this)
+        val ringShapeStore = SharedPreferencesRingShapeStore(this)
         val spinStatsStore = SharedPreferencesSpinStatsStore(this)
         val homeOnReturnStore = SharedPreferencesHomeOnReturnStore(this)
         val pickTipStore = SharedPreferencesPickTipStore(this)
@@ -269,6 +271,7 @@ class MainActivity : ComponentActivity() {
                 var places by remember { mutableStateOf(placesStore.load()) }
                 var links by remember { mutableStateOf(linkStores.mapValues { (_, store) -> store.load() }) }
                 var ringSpin by remember { mutableStateOf(ringSpinStore.load()) }
+                var ringShape by remember { mutableStateOf(ringShapeStore.load()) }
                 var spinStats by remember { mutableStateOf(spinStatsStore.load()) }
                 var journal by remember { mutableStateOf(journalStore.load()) }
                 var homeOnReturn by remember { mutableStateOf(homeOnReturnStore.load()) }
@@ -526,6 +529,11 @@ class MainActivity : ComponentActivity() {
                     onRingSpinChange = {
                         ringSpin = it
                         ringSpinStore.save(it)
+                    },
+                    ringShape = ringShape,
+                    onRingShapeChange = {
+                        ringShape = it
+                        ringShapeStore.save(it)
                     },
                     spinStats = spinStats,
                     onSpin = {

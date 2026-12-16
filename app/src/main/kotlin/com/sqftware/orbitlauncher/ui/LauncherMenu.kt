@@ -25,6 +25,7 @@ object LauncherMenuTags {
     const val MENU = "launcher_menu"
     const val RESET_DIALOG = "launcher_reset_dialog"
     const val LOOK_DIALOG = "launcher_folder_look_dialog"
+    const val SHAPE_DIALOG = "launcher_ring_shape_dialog"
     const val SPIN_STATS_DIALOG = "launcher_spin_stats_dialog"
 }
 

@@ -1,0 +1,46 @@
+package com.sqftware.orbitlauncher.domain
+
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * Where a ring's slots go round a [shape]: each [alongs] of the way round from its top, clockwise, in order. The ring's
+ * own come from [RingShape.slots], an open folder's from [folder].
+ */
+class RingSlots internal constructor(val shape: RingShape, val alongs: List<Double>) {
+    val count: Int get() = alongs.size
+
+    private val offsets = alongs.map { shape.at(it) }
+
+    /**
+     * Where slot [index] sits, as a unit offset from the centre, the whole shape turned [turn] radians clockwise. Past
+     * the last, slots go round again: an app arriving is placed one past the ring it has not joined yet.
+     */
+    fun offset(index: Int, turn: Double = 0.0): Pair<Float, Float> {
+        val unit = offsets[index.mod(count)]
+        if (turn == 0.0) return unit
+        val (x, y) = unit
+        val cos = cos(turn)
+        val sin = sin(turn)
+        return (x * cos - y * sin).toFloat() to (x * sin + y * cos).toFloat()
+    }
+
+    /** How far round halfway along the outline from slot [index] to the next is: across the ring from a lone slot. */
+    fun between(index: Int): Double {
+        val next = alongs[(index + 1) % count].let { if (it <= alongs[index]) it + 1 else it }
+        return (alongs[index] + next) / 2
+    }
+
+    companion object {
+        // Worked out once for each count, as a ring is laid out over and over at the same few.
+        private val folders = HashMap<Int, RingSlots>()
+
+        /**
+         * An open folder's [count] apps, on a circle whatever the ring's shape: the first two either side of the top, or a
+         * lone app on top, so two sit side by side, three make a triangle on its point and four a square.
+         */
+        fun folder(count: Int): RingSlots = folders.getOrPut(count) {
+            RingSlots(RingShape.Circle, List(count) { (it - if (count > 1) 0.5 else 0.0) / count })
+        }
+    }
+}

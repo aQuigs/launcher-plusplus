@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
@@ -17,6 +18,8 @@ class RingGeometryTest {
     private val sides = (120..600 step 10).map(Int::toFloat)
     private val counts = 0..30
 
+    private fun circle(count: Int) = RingShape.Circle.slots(count)
+
     private fun assertOffset(expected: Pair<Float, Float>, actual: Pair<Float, Float>) {
         assertEquals("x", expected.first, actual.first, 1e-6f)
         assertEquals("y", expected.second, actual.second, 1e-6f)
@@ -28,14 +31,6 @@ class RingGeometryTest {
         val largest = min(fullSize, 2 * clearance * side)
         if (count <= 6) return largest
         return largest * (sin(PI / count) / sin(PI / 6)).toFloat()
-    }
-
-    @Test
-    fun `the first slot is at the top and the rest go clockwise`() {
-        assertOffset(0f to -1f, ringSlotOffset(0, 4))
-        assertOffset(1f to 0f, ringSlotOffset(1, 4))
-        assertOffset(0f to 1f, ringSlotOffset(2, 4))
-        assertOffset(-1f to 0f, ringSlotOffset(3, 4))
     }
 
     @Test
@@ -53,17 +48,17 @@ class RingGeometryTest {
     @Test
     fun `a few icons keep full size on the usual ring`() {
         (0..9).forEach {
-            assertEquals(RingLayout(phoneSide * RING_RADIUS_FRACTION, fullSize), ringLayout(fullSize, phoneSide, it, margin))
+            assertEquals(RingLayout(phoneSide * RING_RADIUS_FRACTION, fullSize), ringLayout(fullSize, phoneSide, circle(it), margin))
         }
     }
 
     @Test
     fun `a crowded ring grows toward the edges before its icons shrink`() {
-        val eleven = ringLayout(fullSize, phoneSide, 11, margin)
+        val eleven = ringLayout(fullSize, phoneSide, circle(11), margin)
         assertEquals(fullSize, eleven.iconSize, 1e-3f)
         assertTrue("$eleven", eleven.radius > phoneSide * RING_RADIUS_FRACTION)
 
-        val thirteen = ringLayout(fullSize, phoneSide, 13, margin)
+        val thirteen = ringLayout(fullSize, phoneSide, circle(13), margin)
         assertEquals(phoneSide * MAX_RING_RADIUS_FRACTION, thirteen.radius)
         assertEquals(55f, thirteen.iconSize, 1f)
     }
@@ -72,8 +67,8 @@ class RingGeometryTest {
     fun `moving the ring never makes icons smaller than on the usual ring`() {
         sides.forEach { side ->
             counts.forEach { count ->
-                val usual = ringIconSize(fullSize, side, count, side * RING_RADIUS_FRACTION, margin)
-                assertTrue("$count icons on $side", ringLayout(fullSize, side, count, margin).iconSize >= usual - 1e-3f)
+                val usual = ringIconSize(fullSize, side, circle(count), side * RING_RADIUS_FRACTION, margin)
+                assertTrue("$count icons on $side", ringLayout(fullSize, side, circle(count), margin).iconSize >= usual - 1e-3f)
             }
         }
     }
@@ -83,7 +78,7 @@ class RingGeometryTest {
         sides.forEach { side ->
             counts.forEach { count ->
                 val fixed = fixedRingIconSize(side, count)
-                val size = ringLayout(fullSize, side, count, margin).iconSize
+                val size = ringLayout(fullSize, side, circle(count), margin).iconSize
                 assertTrue("$count icons on $side: $size, fixed $fixed", size >= fixed - 2 * margin - 1e-3f)
                 // Where the fixed ring's icons kept the margin anyway, these are at least as large.
                 if (fixed <= side * (1 - 2 * RING_RADIUS_FRACTION) - 2 * margin) {
@@ -94,25 +89,39 @@ class RingGeometryTest {
     }
 
     @Test
-    fun `adding icons never grows them or pulls the ring in`() {
-        sides.forEach { side ->
-            counts.map { ringLayout(fullSize, side, it, margin) }.zipWithNext().forEach { (fewer, more) ->
-                assertTrue("$fewer then $more on $side", more.iconSize <= fewer.iconSize + 1e-3f && more.radius >= fewer.radius - 1e-3f)
+    fun `adding icons never grows them or pulls the ring in, whatever its shape`() {
+        RingShape.entries.forEach { shape ->
+            sides.forEach { side ->
+                counts.map { ringLayout(fullSize, side, shape.slots(it), margin) }.zipWithNext().forEach { (fewer, more) ->
+                    assertTrue("$shape: $fewer then $more on $side", more.iconSize <= fewer.iconSize + 1e-3f && more.radius >= fewer.radius - 1e-3f)
+                }
             }
         }
     }
 
     @Test
-    fun `icons stay clear of the emblem, the page edge and each other on any page`() {
-        sides.forEach { side ->
-            counts.forEach { count ->
-                val (radius, size) = ringLayout(fullSize, side, count, margin)
-                assertTrue("$count icons on $side reach the emblem", radius - size / 2 >= side * EMBLEM_FRACTION / 2 - 1e-3f)
-                assertTrue("$count icons on $side come within the margin", radius + size / 2 <= side / 2 - margin + 1e-3f)
-                if (count > 1) {
-                    assertTrue("$count icons on $side overlap", size <= 2 * radius * sin(PI / count).toFloat())
+    fun `icons stay clear of the emblem, the page edge and each other on any page, whatever the ring's shape`() {
+        RingShape.entries.forEach { shape ->
+            sides.forEach { side ->
+                counts.forEach { count ->
+                    val (radius, size) = ringLayout(fullSize, side, shape.slots(count), margin)
+                    val slots = List(count) { shape.slots(count).offset(it).let { (x, y) -> x * radius to y * radius } }
+                    val what = "$count icons round a $shape on $side"
+                    slots.forEachIndexed { i, (x, y) ->
+                        assertTrue("$what: $i reaches the emblem", hypot(x, y) - size / 2 >= side * EMBLEM_FRACTION / 2 - 1e-3f)
+                        assertTrue("$what: $i comes within the margin", maxOf(abs(x), abs(y)) + size / 2 <= side / 2 - margin + 1e-3f)
+                        val (nx, ny) = slots[(i + 1) % count]
+                        if (count > 1) assertTrue("$what: $i overlaps the next", hypot(nx - x, ny - y) >= size - 1e-3f)
+                    }
                 }
             }
+        }
+    }
+
+    @Test
+    fun `a few icons keep full size round any shape on a phone`() {
+        RingShape.entries.forEach { shape ->
+            (1..6).forEach { assertEquals("$it round a $shape", fullSize, ringLayout(fullSize, phoneSide, shape.slots(it), margin).iconSize, 1e-3f) }
         }
     }
 
@@ -139,11 +148,10 @@ class RingGeometryTest {
         NameWidths(130f, 60f),
     )
 
-    private fun namesOf(count: Int, at: (Int, Int) -> Pair<Float, Float> = ::ringSlotOffset) =
-        HangingNames(gap, line, air, List(count) { labels[it % labels.size] }, at)
+    private fun namesOf(count: Int) = HangingNames(gap, line, air, List(count) { labels[it % labels.size] })
 
     /** The box each name shows in, under its icon: as wide as it is if it fits, on the lines it takes, else cut to its room. */
-    private fun shownBoxes(layout: RingLayout, names: HangingNames, count: Int): List<FloatArray?> = List(count) { i ->
+    private fun shownBoxes(layout: RingLayout, names: HangingNames, slots: RingSlots): List<FloatArray?> = List(slots.count) { i ->
         val name = names.widths[i] ?: return@List null
         val room = layout.names[i]
         val width = when {
@@ -151,7 +159,7 @@ class RingGeometryTest {
             room.lines == 1 -> name.oneLine
             else -> name.twoLines
         }
-        val (x, y) = names.at(i, count).let { (dx, dy) -> dx * layout.radius to dy * layout.radius }
+        val (x, y) = slots.offset(i).let { (dx, dy) -> dx * layout.radius to dy * layout.radius }
         val top = y + layout.iconSize / 2 + gap
         floatArrayOf(x - width / 2, x + width / 2, top, top + room.lines * line)
     }
@@ -166,20 +174,23 @@ class RingGeometryTest {
     }
 
     @Test
-    fun `names show clear of the icons, each other, the emblem and the page, on any page and in a folder`() {
+    fun `names show clear of the icons, each other, the emblem and the page, on any page, round any shape and in a folder`() {
+        // Each shape's own slots, and a folder's, which go round a circle.
+        val plans: List<Pair<String, (Int) -> RingSlots>> = RingShape.entries.map { shape -> "$shape" to shape::slots } + ("folder" to { count -> RingSlots.folder(count) })
         sides.filter { it >= 200f }.forEach { side ->
             (1..24).forEach { count ->
-                listOf(::ringSlotOffset, ::folderSlotOffset).forEach { at ->
-                    val names = namesOf(count) { i, c -> at(i, c, 0.0) }
-                    val layout = ringLayout(fullSize, side, count, margin, names)
-                    val boxes = shownBoxes(layout, names, count)
-                    val slots = List(count) { names.at(it, count).let { (x, y) -> x * layout.radius to y * layout.radius } }
+                plans.forEach { (plan, slotsOf) ->
+                    val slots = slotsOf(count)
+                    val names = namesOf(count)
+                    val layout = ringLayout(fullSize, side, slots, margin, names)
+                    val boxes = shownBoxes(layout, names, slots)
+                    val places = List(count) { slots.offset(it).let { (x, y) -> x * layout.radius to y * layout.radius } }
                     boxes.forEachIndexed { i, box ->
                         if (box == null || box[1] - box[0] < 1e-3f) return@forEachIndexed
-                        val what = "$count named icons on $side, name $i"
+                        val what = "$count named icons in $plan slots on $side, name $i"
                         assertTrue("$what reaches the emblem", clearOfDisc(box, 0f, 0f, side * EMBLEM_FRACTION / 2) >= air - 1e-2f)
                         assertTrue("$what leaves the page", box[0] >= -side / 2 - 1e-2f && box[1] <= side / 2 + 1e-2f && box[3] <= side / 2 + 1e-2f)
-                        slots.forEachIndexed { j, (x, y) ->
+                        places.forEachIndexed { j, (x, y) ->
                             if (j == i) return@forEachIndexed
                             assertTrue("$what meets icon $j", clearOfDisc(box, x, y, layout.iconSize / 2) >= air - 1e-2f)
                             boxes[j]?.let { assertTrue("$what meets name $j", clearOfBox(box, it) >= air - 1e-2f) }
@@ -194,8 +205,8 @@ class RingGeometryTest {
     fun `names leave icons at least 85 percent of their size without them, and never more`() {
         sides.forEach { side ->
             counts.forEach { count ->
-                val plain = ringLayout(fullSize, side, count, margin).iconSize
-                val named = ringLayout(fullSize, side, count, margin, namesOf(count)).iconSize
+                val plain = ringLayout(fullSize, side, circle(count), margin).iconSize
+                val named = ringLayout(fullSize, side, circle(count), margin, namesOf(count)).iconSize
                 assertTrue("$count icons on $side: $named named, $plain without", named >= 0.85f * plain - 1e-2f && named <= plain + 1e-3f)
             }
         }
@@ -204,8 +215,8 @@ class RingGeometryTest {
     @Test
     fun `a ring whose names fit keeps its icons' size, drawn in at most as far as the bottom name needs`() {
         (1..6).forEach { count ->
-            val plain = ringLayout(fullSize, phoneSide, count, margin)
-            val named = ringLayout(fullSize, phoneSide, count, margin, namesOf(count))
+            val plain = ringLayout(fullSize, phoneSide, circle(count), margin)
+            val named = ringLayout(fullSize, phoneSide, circle(count), margin, namesOf(count))
             assertEquals("$count icons", plain.iconSize, named.iconSize)
             assertTrue("$count icons: $named", named.radius <= plain.radius && named.radius >= plain.radius - gap - line)
             assertTrue("$count icons", named.names.all { it.fits && it.lines == 1 })
@@ -216,8 +227,8 @@ class RingGeometryTest {
     fun `a long name at the ring's side that fits where the ring is keeps the icons their size`() {
         // A larger ring would give it less room, between the slot and the page's edge.
         val names = HangingNames(gap, line, air, listOf(NameWidths(40f), NameWidths(100f), NameWidths(40f), NameWidths(40f)))
-        val plain = ringLayout(fullSize, phoneSide, 4, margin)
-        val named = ringLayout(fullSize, phoneSide, 4, margin, names)
+        val plain = ringLayout(fullSize, phoneSide, circle(4), margin)
+        val named = ringLayout(fullSize, phoneSide, circle(4), margin, names)
         assertEquals(plain.iconSize, named.iconSize)
         assertTrue("${named.names}", named.names.all(NameRoom::fits))
     }
@@ -225,7 +236,7 @@ class RingGeometryTest {
     @Test
     fun `a name that fits nowhere does not cost the others theirs`() {
         val widths = listOf(NameWidths(300f)) + List(7) { if (it == 1) NameWidths(100f) else NameWidths(40f) }
-        val named = ringLayout(fullSize, phoneSide, 8, margin, HangingNames(gap, line, air, widths))
+        val named = ringLayout(fullSize, phoneSide, circle(8), margin, HangingNames(gap, line, air, widths))
         assertTrue("${named.names}", !named.names[0].fits && named.names.drop(1).all(NameRoom::fits))
     }
 
@@ -233,7 +244,7 @@ class RingGeometryTest {
     fun `a name too long for one line wraps onto two before it is cut`() {
         // At the foot of a ring of nine, with room below it but not across.
         val names = namesOf(9).let { it.copy(widths = it.widths.mapIndexed { i, name -> if (i == 4) labels.last() else name }) }
-        val longest = ringLayout(fullSize, phoneSide, 9, margin, names).names[4]
+        val longest = ringLayout(fullSize, phoneSide, circle(9), margin, names).names[4]
         assertTrue("$longest", longest.fits && longest.lines == 2)
     }
 
