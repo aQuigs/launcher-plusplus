@@ -47,7 +47,6 @@ import com.sqftware.orbitlauncher.ui.theme.TowerWall
 import com.sqftware.orbitlauncher.ui.theme.TowerWallDark
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -105,28 +104,19 @@ object CrystalArt : ThemeArt {
     }
 
     /** A thread of light through the slots, with a small glass cube on it halfway between each pair of them. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
         val thread = Stroke(1.dp.toPx())
         val nodeLine = Stroke(0.75.dp.toPx())
         val node = 4.dp.toPx()
-        // Each cube halfway round the ring to the next slot, by angle: two slots face each other across the ring, and
-        // halfway between their centres is the ring's own.
-        val angles = slots.map { (it - centre).let { at -> atan2(at.x, -at.y) * 180f / PI.toFloat() } }
-        val nodes = angles.indices.map { index ->
-            val gap = (angles[(index + 1) % angles.size] - angles[index]).mod(360f).takeIf { it > 0f } ?: 360f
-            cube(centre + direction(angles[index] + gap / 2) * radius, node)
-        }
-        val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
+        // Each cube halfway round the track to the next slot, not halfway between their centres: two slots face each
+        // other across the ring, and halfway between them is the ring's own.
+        val nodes = track.slots.indices.map { cube(track.at(track.between(it)), node) }
+        val line = track.path()
+        val discs = Path().apply { track.slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
         return { glow, alpha ->
             if (alpha > 0f) {
                 clipPath(discs, ClipOp.Difference) {
-                    drawCircle(colours.mark.copy(alpha = (0.3f + 0.4f * glow) * alpha), radius, centre, style = thread)
+                    drawPath(line, colours.mark.copy(alpha = (0.3f + 0.4f * glow) * alpha), style = thread)
                     val face = colours.mark.copy(alpha = (0.15f + 0.2f * glow) * alpha)
                     val edge = colours.starLine.copy(alpha = (colours.starLine.alpha + 0.3f * glow) * alpha)
                     nodes.forEach { cube ->

@@ -104,23 +104,19 @@ object ZenArt : ThemeArt {
      * A raked path of four lines through the slots, parted round each slot by two ripples raked round it. The ripples
      * and the path's parting narrow as the ring crowds, so some path still shows between the closest slots.
      */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
+        val slots = track.slots
         val line = Stroke(0.75.dp.toPx())
-        val rake = listOf(-6, -2, 2, 6).map { radius + it.dp.toPx() }
-        val gap = if (slots.size < 2) Float.MAX_VALUE else (slots[0] - slots[1]).getDistance() - iconSize
+        val rake = listOf(-6, -2, 2, 6).map { track.path(it.dp.toPx()) }
+        // Between the closest two, which round a shape with corners are not every two.
+        val gap = if (slots.size < 2) Float.MAX_VALUE else slots.indices.minOf { (slots[it] - slots[(it + 1) % slots.size]).getDistance() } - iconSize
         val ripples = listOf(4.dp.toPx() to 0.12f, 8.dp.toPx() to 0.24f).map { (most, share) -> iconSize / 2 + minOf(most, gap * share) }
         val parting = iconSize / 2 + minOf(11.dp.toPx(), gap * 0.34f)
         val clear = Path().apply { slots.forEach { addOval(Rect(it, parting)) } }
         return { glow, alpha ->
             if (alpha > 0f) {
                 val path = colours.mark.copy(alpha = (0.25f + 0.4f * glow) * alpha)
-                clipPath(clear, ClipOp.Difference) { rake.forEach { drawCircle(path, it, centre, style = line) } }
+                clipPath(clear, ClipOp.Difference) { rake.forEach { drawPath(it, path, style = line) } }
                 val ripple = colours.starLine.copy(alpha = (colours.starLine.alpha * 0.7f + 0.3f * glow) * alpha)
                 slots.forEach { slot ->
                     drawCircle(ripple, ripples[0], slot, style = line)

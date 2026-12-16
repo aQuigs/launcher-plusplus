@@ -73,12 +73,13 @@ import com.sqftware.orbitlauncher.domain.HomePlace
 import com.sqftware.orbitlauncher.domain.IconPlace
 import com.sqftware.orbitlauncher.domain.NameRoom
 import com.sqftware.orbitlauncher.domain.RingItem
+import com.sqftware.orbitlauncher.domain.RingShape
+import com.sqftware.orbitlauncher.domain.RingSlots
 import com.sqftware.orbitlauncher.domain.TomatoTurns
 import com.sqftware.orbitlauncher.domain.UnreadCounts
 import com.sqftware.orbitlauncher.domain.folderSlotOffset
 import com.sqftware.orbitlauncher.domain.openFolderRadius
 import com.sqftware.orbitlauncher.domain.ringLayout
-import com.sqftware.orbitlauncher.domain.ringSlotOffset
 import com.sqftware.orbitlauncher.domain.rooms
 import com.sqftware.orbitlauncher.ui.theme.LocalRingColors
 import com.sqftware.orbitlauncher.ui.theme.legible
@@ -182,7 +183,8 @@ class RingHint(val label: String, val onTap: () -> Unit)
  * goes back there. With [names], each app on the ring and in the open folder, and each folder the user named, has its
  * name under it, kept clear of its neighbours, the emblem and the ring's box. The ring, or an open folder once its apps
  * are out, shows turned as far as [spin] says, which spins it only while nothing is on the move. Now and then a spin of the
- * ring turns one of its apps into a cherry tomato for a few seconds.
+ * ring turns one of its apps into a cherry tomato for a few seconds. The ring's items go round its [shape], turning with
+ * it as it spins; an open folder's always go round a circle, as its previews show them.
  */
 @Composable
 fun HomeRing(
@@ -213,6 +215,7 @@ fun HomeRing(
     dockSlot: (RingItem.Folder) -> Bounds? = { null },
     names: Boolean = false,
     spin: RingSpin = rememberRingSpin(),
+    shape: RingShape = RingShape.Circle,
 ) {
     val arrival = rearrange?.arriving
     val making = if (openFolder == null) arrival?.preview(ring) else null
@@ -228,13 +231,14 @@ fun HomeRing(
     val nameLine = hangingNameLine
     val nameWidths = rememberNameWidths()
     // On a box [width] by [height], whose shorter side the ring takes, and whose longer reaches past it for the bottom name.
-    fun Density.namesOn(width: Float, height: Float, items: List<RingItem>, at: (Int, Int) -> Pair<Float, Float>): HangingNames? {
+    fun Density.namesOn(width: Float, height: Float, items: List<RingItem>): HangingNames? {
         if (!names) return null
         val widths = items.map { it.hangingName?.let(nameWidths) }
-        return HangingNames(APP_LABEL_GAP.toPx(), nameLine.toPx(), RING_NAME_AIR.toPx(), widths, at, (height - min(width, height)) / 2)
+        return HangingNames(APP_LABEL_GAP.toPx(), nameLine.toPx(), RING_NAME_AIR.toPx(), widths, (height - min(width, height)) / 2)
     }
-    fun Density.layoutOn(width: Float, height: Float, items: List<RingItem>, at: (Int, Int) -> Pair<Float, Float> = ::ringSlotOffset) =
-        ringLayout(RING_ICON_SIZE.toPx(), min(width, height), items.size, RING_EDGE_MARGIN.toPx(), namesOn(width, height, items, at))
+    fun slotsOf(inFolder: Boolean, count: Int) = if (inFolder) RingSlots.folder(count) else shape.slots(count)
+    fun Density.layoutOn(width: Float, height: Float, items: List<RingItem>, inFolder: Boolean = false) =
+        ringLayout(RING_ICON_SIZE.toPx(), min(width, height), slotsOf(inFolder, items.size), RING_EDGE_MARGIN.toPx(), namesOn(width, height, items))
     // The room each item's name has, by its tag, which only measuring the ring tells, so the names read it from there.
     var rooms by remember { mutableStateOf(emptyMap<String, NameRoom>()) }
     fun nameRoom(item: RingItem): (() -> NameRoom?)? = if (names) ({ rooms[item.tag] }) else null
@@ -368,11 +372,10 @@ fun HomeRing(
             .fillMaxSize()
             // Cached, so the glow and the planet moving do not lay the ring out again every frame.
             .drawWithCache {
-                fun marksFor(items: List<RingItem>, slotOffset: (Int, Int) -> Pair<Float, Float>): DrawScope.(Float, Float) -> Unit {
-                    val count = items.size
-                    val (radius, iconSize) = layoutOn(size.width, size.height, items, slotOffset)
-                    val slots = List(count) { index -> slotOffset(index, count).let { (dx, dy) -> size.center + Offset(dx, dy) * radius } }
-                    return with(art) { ringMarks(size.center, slots, radius, iconSize, marks) }
+                fun marksFor(items: List<RingItem>, inFolder: Boolean): DrawScope.(Float, Float) -> Unit {
+                    val (radius, iconSize) = layoutOn(size.width, size.height, items, inFolder)
+                    val track = RingTrack(slotsOf(inFolder, items.size), size.center, radius)
+                    return with(art) { ringMarks(track, iconSize, marks) }
                 }
 
                 // The marks between icons run under the names that hang below them, so they stop short of each name,
@@ -391,11 +394,12 @@ fun HomeRing(
                     if (holes.isEmpty()) return null
                     // One path, redrawn each frame of a spin rather than made anew.
                     val path = Path()
+                    val ringSlots = shape.slots(items.size)
                     return { turn ->
                         path.apply {
                             rewind()
                             holes.forEach { hole ->
-                                val (dx, dy) = ringSlotOffset(hole.index, items.size, turn.toDouble())
+                                val (dx, dy) = ringSlots.offset(hole.index, turn.toDouble())
                                 val slot = size.center + Offset(dx, dy) * radius
                                 addRoundRect(RoundRect(slot.x - hole.width / 2, slot.y, slot.x + hole.width / 2, slot.y + hole.depth, CornerRadius(air)))
                             }
@@ -404,8 +408,8 @@ fun HomeRing(
                 }
 
                 // An app on its way in from another place makes way for itself among the ring's.
-                val ringMarks = marksFor(making ?: ring, ::ringSlotOffset)
-                val folderMarks = centred?.apps?.let { marksFor(it.map(RingItem::App), ::folderSlotOffset) }
+                val ringMarks = marksFor(making ?: ring, inFolder = false)
+                val folderMarks = centred?.apps?.let { marksFor(it.map(RingItem::App), inFolder = true) }
                 // In the order shown, which a drag rearranges, as the names are.
                 val nameHoles = if (names && centred == null) nameHoles(making ?: moving.shown(ring)) else null
                 onDrawBehind {
@@ -431,19 +435,19 @@ fun HomeRing(
         val side = min(constraints.maxWidth, constraints.maxHeight).toFloat()
         val boxWidth = constraints.maxWidth.toFloat()
         val boxHeight = constraints.maxHeight.toFloat()
-        val slotAt: (Int, Int) -> Pair<Float, Float> = if (openFolder != null) ::folderSlotOffset else ::ringSlotOffset
+        val shownSlots = slotsOf(openFolder != null, slots)
         // The ring's size follows the order its items are kept in, so it holds still while one is dragged round; only the
         // names follow where each is shown.
-        val laid = layoutOn(boxWidth, boxHeight, openFolder?.apps?.map(RingItem::App) ?: making ?: ring, slotAt)
+        val laid = layoutOn(boxWidth, boxHeight, openFolder?.apps?.map(RingItem::App) ?: making ?: ring, inFolder = openFolder != null)
         val ringLaid = layoutOn(boxWidth, boxHeight, ring)
         val folderApps = centred?.apps.orEmpty().map(RingItem::App)
-        val folderLaid = layoutOn(boxWidth, boxHeight, folderApps, ::folderSlotOffset)
+        val folderLaid = layoutOn(boxWidth, boxHeight, folderApps, inFolder = true)
         if (names) {
             val shown = items.take(slots)
             val named = buildMap {
                 ring.zip(ringLaid.names).forEach { (item, room) -> put(item.tag, room) }
                 folderApps.zip(folderLaid.names).forEach { (item, room) -> put(item.tag, room) }
-                val slotRooms = namesOn(boxWidth, boxHeight, shown, slotAt)?.rooms(laid.iconSize, laid.radius, side).orEmpty()
+                val slotRooms = namesOn(boxWidth, boxHeight, shown)?.rooms(laid.iconSize, laid.radius, side, shownSlots).orEmpty()
                 shown.zip(slotRooms).forEach { (item, room) -> put(item.tag, room) }
             }
             // Read unobserved, so writing it does not measure the ring again.
@@ -461,8 +465,8 @@ fun HomeRing(
         val placeables = measurables.map { measurable ->
             val part = measurable.layoutId as Part
             when (part) {
-                is Part.Slot -> rest(part, slotAt(part.index, slots), radius, iconSize)
-                is Part.Leaving -> rest(part, ringSlotOffset(part.index, ring.size), ringRadius, ringIconSize)
+                is Part.Slot -> rest(part, shownSlots.offset(part.index), radius, iconSize)
+                is Part.Leaving -> rest(part, shape.slots(ring.size).offset(part.index), ringRadius, ringIconSize)
                 is Part.Folding -> rest(part, folderSlotOffset(part.index, folderApps.size), folderRadius, folderIconSize)
                 else -> Unit
             }
@@ -491,12 +495,12 @@ fun HomeRing(
                 dockBounds != null -> coordinates?.let {
                     Offset((dockBounds.left + dockBounds.right) / 2, (dockBounds.top + dockBounds.bottom) / 2) - it.localToRoot(middle)
                 } ?: Offset.Zero
-                planetIndex >= 0 -> ringSlotOffset(planetIndex, ring.size).let { (dx, dy) -> Offset(dx, dy) * ringRadius }
+                planetIndex >= 0 -> shape.slots(ring.size).offset(planetIndex).let { (dx, dy) -> Offset(dx, dy) * ringRadius }
                 else -> Offset.Zero
             }
             val slotSize = dockBounds?.let { it.right - it.left } ?: ringIconSize
             val planetAt = middle + planetSlot * (1f - out)
-            fun slotAt(index: Int, count: Int, radius: Float) = ringSlotOffset(index, count, turn).let { (dx, dy) -> middle + Offset(dx, dy) * radius }
+            fun slotAt(index: Int, count: Int, radius: Float) = shape.slots(count).offset(index, turn).let { (dx, dy) -> middle + Offset(dx, dy) * radius }
 
             fun Placeable.placeAt(at: Offset, layer: (GraphicsLayerScope.() -> Unit)? = null) {
                 val x = (at.x - width / 2f).roundToInt()

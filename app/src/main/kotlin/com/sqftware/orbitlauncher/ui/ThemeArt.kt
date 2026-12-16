@@ -73,17 +73,11 @@ interface ThemeArt {
     fun EmblemFace(marked: Boolean, slowTurn: () -> Float, fastTurn: () -> Float, minuteOfDay: () -> Int, modifier: Modifier)
 
     /**
-     * Builds, once for a size, what draws the ring's marks round [centre]: [slots] are the centres of the items on a
-     * circle of [radius], each a disc [iconSize] across, which the marks keep clear of. The drawing takes how much the
+     * Builds, once for a size, what draws the ring's marks along its [track], whatever its shape: its slots are the
+     * centres of the items, each a disc [iconSize] across, which the marks keep clear of. The drawing takes how much the
      * ring glows as a drop target, from 0 to 1, and the alpha it is drawn at.
      */
-    fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit
+    fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit
 
     /**
      * What [folder] wears in the look of [LocalFolderStyle] round the previews [FolderFace] lays out, which are the same

@@ -79,18 +79,14 @@ object SpaceArt : ThemeArt {
         }
     }
 
-    /** The lines joining the slots, stopped at the edges of their discs, like the icon's constellation; a circle for a few. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
+    /** The lines joining the slots, stopped at the edges of their discs, like the icon's constellation; the track for a few. */
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
+        val slots = track.slots
         if (slots.size < MIN_CONSTELLATION) {
-            val track = Stroke(1.dp.toPx())
+            val line = track.path()
+            val stroke = Stroke(1.dp.toPx())
             return { glow, alpha ->
-                if (alpha > 0f) drawCircle(colours.mark.copy(alpha = (0.22f + 0.48f * glow) * alpha), radius, centre, style = track)
+                if (alpha > 0f) drawPath(line, colours.mark.copy(alpha = (0.22f + 0.48f * glow) * alpha), style = stroke)
             }
         }
         val lineStroke = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round)

@@ -112,6 +112,7 @@ import com.sqftware.orbitlauncher.domain.PlanetPick
 import com.sqftware.orbitlauncher.domain.ReorderMode
 import com.sqftware.orbitlauncher.domain.Ring
 import com.sqftware.orbitlauncher.domain.RingPages
+import com.sqftware.orbitlauncher.domain.RingShape
 import com.sqftware.orbitlauncher.domain.RingSlot
 import com.sqftware.orbitlauncher.domain.RingerMode
 import com.sqftware.orbitlauncher.domain.SpinStats
@@ -184,6 +185,7 @@ class LauncherScreenTest {
     private var ambientMotion by mutableStateOf(true)
     private var appNames by mutableStateOf(false)
     private var ringSpin by mutableStateOf(true)
+    private var ringShape by mutableStateOf(RingShape.Circle)
     private var spinStats by mutableStateOf(SpinStats())
     private val toasts = mutableListOf<String>()
     private var homeOnReturn by mutableStateOf(false)
@@ -336,6 +338,8 @@ class LauncherScreenTest {
             onAppNamesChange = { appNames = it },
             ringSpin = ringSpin,
             onRingSpinChange = { ringSpin = it },
+            ringShape = ringShape,
+            onRingShapeChange = { ringShape = it },
             spinStats = spinStats,
             onSpin = {
                 val before = spinStats
@@ -2676,6 +2680,21 @@ class LauncherScreenTest {
         compose.runOnIdle { assertEquals(FolderLook.Orbit, folderLook) }
         compose.longPressEmptyHomeSpace()
         compose.onNodeWithText("Folder look").assert(hasText("Moons in orbit"))
+    }
+
+    @Test
+    fun theLauncherMenusRingShapeRowShowsTheShapeAndItsDialogChangesIt() {
+        show()
+        compose.longPressEmptyHomeSpace()
+        compose.onNodeWithText("Ring shape").assert(hasText("Circle")).performClick()
+        compose.onNodeWithTag(LauncherMenuTags.SHAPE_DIALOG).assertIsDisplayed()
+
+        compose.onNodeWithText("Square").performClick()
+
+        compose.onNodeWithTag(LauncherMenuTags.SHAPE_DIALOG).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(RingShape.Square, ringShape) }
+        compose.longPressEmptyHomeSpace()
+        compose.onNodeWithText("Ring shape").assert(hasText("Square"))
     }
 
     @Test

@@ -50,14 +50,11 @@ internal fun cogPath(centre: Offset, outer: Float, root: Float, teeth: Int): Pat
 }
 
 /**
- * A ring's marks for a theme whose ring is a dial's scale: a track through the [slots] on a circle of [radius] round
- * [centre], crossed by [minor] and [major] marks, all kept clear of the slots' discs [iconSize] across. They brighten as
- * the ring glows, as [ThemeArt.ringMarks] asks.
+ * A ring's marks for a theme whose ring is a dial's scale: its [track], crossed by [minor] and [major] marks, all kept
+ * clear of the slots' discs [iconSize] across. They brighten as the ring glows, as [ThemeArt.ringMarks] asks.
  */
 internal fun CacheDrawScope.tickedTrack(
-    centre: Offset,
-    slots: List<Offset>,
-    radius: Float,
+    track: RingTrack,
     iconSize: Float,
     colours: RingColors,
     minor: Path,
@@ -66,11 +63,12 @@ internal fun CacheDrawScope.tickedTrack(
 ): DrawScope.(glow: Float, alpha: Float) -> Unit {
     val thin = Stroke(1.dp.toPx())
     val thick = Stroke(majorWidth.toPx())
-    val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
+    val line = track.path()
+    val discs = Path().apply { track.slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
     return { glow, alpha ->
         if (alpha > 0f) {
             clipPath(discs, ClipOp.Difference) {
-                drawCircle(colours.mark.copy(alpha = (0.3f + 0.45f * glow) * alpha), radius, centre, style = thin)
+                drawPath(line, colours.mark.copy(alpha = (0.3f + 0.45f * glow) * alpha), style = thin)
                 val tick = colours.starLine.copy(alpha = (colours.starLine.alpha + 0.3f * glow) * alpha)
                 drawPath(minor, tick.copy(alpha = tick.alpha * 0.6f), style = thin)
                 drawPath(major, tick, style = thick)

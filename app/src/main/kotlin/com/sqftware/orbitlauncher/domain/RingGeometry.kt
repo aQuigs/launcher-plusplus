@@ -3,9 +3,7 @@ package com.sqftware.orbitlauncher.domain
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.round
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** The ring's radius while its icons have room, as a fraction of the page's shorter side. */
@@ -24,21 +22,10 @@ private const val RING_ICON_FILL = 0.7f
 data class RingLayout(val radius: Float, val iconSize: Float, val names: List<NameRoom> = emptyList())
 
 /**
- * Where slot [index] out of [count] sits, as a unit offset from the centre in screen axes (x right, y down): the first
- * slot at the top, turned [turn] radians clockwise, the rest clockwise from it.
+ * Where slot [index] of a folder of [count] apps sits, among a folder's [RingSlots.folder], turned [turn]. The closed
+ * folder's previews and the open folder's ring both place apps here in every theme, so up to four apps open where they were shown.
  */
-fun ringSlotOffset(index: Int, count: Int, turn: Double = 0.0): Pair<Float, Float> {
-    val angle = 2 * PI * index / count + turn
-    return sin(angle).toFloat() to -cos(angle).toFloat()
-}
-
-/**
- * Where slot [index] of a folder of [count] apps sits, as [ringSlotOffset] gives it turned back half a slot, plus [turn]:
- * the first two either side of the top, or a lone app on top, so two sit side by side, three make a triangle on its point and four a square.
- * The closed folder's previews and the open folder's ring both place apps here in every theme, so up to four apps open where they were shown.
- */
-fun folderSlotOffset(index: Int, count: Int, turn: Double = 0.0): Pair<Float, Float> =
-    ringSlotOffset(index, count, if (count > 1) turn - PI / count else turn)
+fun folderSlotOffset(index: Int, count: Int, turn: Double = 0.0): Pair<Float, Float> = RingSlots.folder(count).offset(index, turn)
 
 /** How much wider and taller than its icon a weapon wheel's tile is. */
 const val WHEEL_TILE_WIDE = 1.62f
@@ -66,14 +53,13 @@ data class NameRoom(val width: Float, val lines: Int, val fits: Boolean = true)
 /**
  * Names hanging under ring icons, one per slot in [widths], null for none: [gap] under the icon, in lines [line] tall,
  * kept [air] from the other icons and names and from the emblem, and inside the page, which may reach [spare] past the
- * foot of the square the ring is laid out in. The slots sit where [at] puts them.
+ * foot of the square the ring is laid out in.
  */
 data class HangingNames(
     val gap: Float,
     val line: Float,
     val air: Float,
     val widths: List<NameWidths?>,
-    val at: (index: Int, count: Int) -> Pair<Float, Float> = ::ringSlotOffset,
     val spare: Float = 0f,
 )
 
@@ -81,8 +67,8 @@ data class HangingNames(
 private const val NAMED_ICON_FLOOR = 0.85f
 
 /**
- * Lays [count] icons out on a page whose shorter side is [side], keeping them [margin] inside its edges, all in the unit
- * of [fullSize]. Icons keep [fullSize] and the ring its usual radius while neighbours have room; a more crowded ring
+ * Lays icons out in [slots] on a page whose shorter side is [side], keeping them [margin] inside its edges,
+ * all in the unit of [fullSize]. Icons keep [fullSize] and the ring its usual radius while neighbours have room; a more crowded ring
  * first grows toward the edges, and only once it can grow no further do its icons shrink. On a page too small for
  * [fullSize] at the usual radius, the ring moves to wherever the icons can be largest between the emblem and the edge.
  *
@@ -90,14 +76,20 @@ private const val NAMED_ICON_FLOOR = 0.85f
  * [NAMED_ICON_FLOOR] of their size without names; past that, a name that does not fit is cut. The ring keeps its radius
  * without names if the names fit there, and otherwise grows only as far as they need.
  */
-fun ringLayout(fullSize: Float, side: Float, count: Int, margin: Float, names: HangingNames? = null): RingLayout {
-    val plain = plainLayout(fullSize, side, count, margin)
-    if (names == null || count == 0) return plain
+fun ringLayout(
+    fullSize: Float,
+    side: Float,
+    slots: RingSlots,
+    margin: Float,
+    names: HangingNames? = null,
+): RingLayout {
+    val plain = plainLayout(fullSize, side, slots, margin)
+    if (names == null || slots.count == 0) return plain
 
-    val grip = grip(fullSize, side, count)
+    val grip = grip(fullSize, side, slots)
     val emblem = side * EMBLEM_FRACTION
     // Where icons [size] across may sit: apart, off the emblem and inside the page, with room under the bottom one for its name.
-    fun least(size: Float) = maxOf(size / grip, (size + emblem) / 2)
+    fun least(size: Float) = maxOf(size / grip, (size + emblem) / (2 * slots.shape.nearest))
     fun most(size: Float) = maxOf(
         least(size),
         minOf(side * MAX_RING_RADIUS_FRACTION, side / 2 - margin - size / 2, side / 2 + names.spare - size / 2 - names.gap - names.line),
@@ -109,51 +101,52 @@ fun ringLayout(fullSize: Float, side: Float, count: Int, margin: Float, names: H
         val steps = List(RADIUS_STEPS + 1) { least(size) + (most(size) - least(size)) * it / RADIUS_STEPS }
         return listOf(from) + steps.sortedBy { abs(it - from) }
     }
-    fun fitting(size: Float) = radii(size).firstOrNull { names.rooms(size, it, side).all(NameRoom::fits) }
+    fun fitting(size: Float) = radii(size).firstOrNull { names.rooms(size, it, side, slots).all(NameRoom::fits) }
 
     val size = if (fitting(plain.iconSize) != null) plain.iconSize else meeting(plain.iconSize, plain.iconSize * NAMED_ICON_FLOOR) { fitting(it) != null }
     // Where no radius fits every name, the one that fits most, nearest the usual first.
-    val radius = fitting(size) ?: radii(size).maxBy { radius -> names.rooms(size, radius, side).count(NameRoom::fits) }
-    return RingLayout(radius, size, names.rooms(size, radius, side))
+    val radius = fitting(size) ?: radii(size).maxBy { radius -> names.rooms(size, radius, side, slots).count(NameRoom::fits) }
+    return RingLayout(radius, size, names.rooms(size, radius, side, slots))
 }
 
 /** How many radii between the least and the most a named ring may take are tried for its names. */
 private const val RADIUS_STEPS = 16
 
 /** The ring of [ringLayout] without names. */
-private fun plainLayout(fullSize: Float, side: Float, count: Int, margin: Float): RingLayout {
+private fun plainLayout(fullSize: Float, side: Float, slots: RingSlots, margin: Float): RingLayout {
     val usual = side * RING_RADIUS_FRACTION
     val emblem = side * EMBLEM_FRACTION
     val room = side - 2 * margin
-    val grip = grip(fullSize, side, count)
+    val grip = grip(fullSize, side, slots)
+    val nearest = slots.shape.nearest
 
     // Icons grow with the radius until they are full size, and until they meet the edge, which closes in as it grows.
-    val toFullSize = maxOf(fullSize / grip, (fullSize + emblem) / 2)
+    val toFullSize = maxOf(fullSize / grip, (fullSize + emblem) / (2 * nearest))
     val fullSizeFits = (room - fullSize) / 2
-    val toEdge = maxOf(room / (2 + grip), (room + emblem) / 4)
+    val toEdge = maxOf(room / (2 + grip), (room + emblem) / (2 + 2 * nearest))
     val best = if (toFullSize <= fullSizeFits) usual.coerceIn(toFullSize, fullSizeFits) else toEdge
     val radius = minOf(best, side * MAX_RING_RADIUS_FRACTION)
-    return RingLayout(radius, ringIconSize(fullSize, side, count, radius, margin))
+    return RingLayout(radius, ringIconSize(fullSize, side, slots, radius, margin))
 }
 
 /**
- * The largest of [count] icons, up to [fullSize], that fit on a ring of [radius] on a page whose shorter side is [side]:
+ * The largest icons, up to [fullSize], that fit in [slots] on a ring of [radius] on a page whose shorter side is [side]:
  * apart from each other, clear of the emblem, and [margin] inside the page's edges.
  */
-internal fun ringIconSize(fullSize: Float, side: Float, count: Int, radius: Float, margin: Float): Float = minOf(
+internal fun ringIconSize(fullSize: Float, side: Float, slots: RingSlots, radius: Float, margin: Float): Float = minOf(
     fullSize,
-    grip(fullSize, side, count) * radius,
+    grip(fullSize, side, slots) * radius,
     side - 2 * margin - 2 * radius,
-    2 * radius - side * EMBLEM_FRACTION,
+    2 * radius * slots.shape.nearest - side * EMBLEM_FRACTION,
 ).coerceAtLeast(0f)
 
 /**
- * The room each slot on a ring of [radius] gives its name under an icon [size] across, on a page whose shorter side is
- * [side]: on one line if it fits, else two, else one where it is cut.
+ * The room each of [slots] on a ring of [radius] gives its name under an icon [size] across, on a page whose shorter side
+ * is [side]: on one line if it fits, else two, else one where it is cut.
  */
-fun HangingNames.rooms(size: Float, radius: Float, side: Float): List<NameRoom> {
+fun HangingNames.rooms(size: Float, radius: Float, side: Float, slots: RingSlots): List<NameRoom> {
     val count = widths.size
-    val places = List(count) { at(it, count).let { (x, y) -> x * radius to y * radius } }
+    val places = List(count) { slots.offset(it).let { (x, y) -> x * radius to y * radius } }
     return List(count) { index ->
         val name = widths[index] ?: return@List NameRoom(0f, 1)
         val one = room(index, places, size, side, 1)
@@ -203,13 +196,11 @@ internal fun meeting(from: Float, to: Float, reached: (Float) -> Boolean): Float
     return after
 }
 
-/** How large each of [count] icons may be per unit of the ring's radius and still keep apart. */
-private fun grip(fullSize: Float, side: Float, count: Int): Float {
-    // How far apart neighbours' centres are per unit of radius, which for a lone icon is as far as for two.
-    val spacing = 2 * sin(PI / maxOf(count, 2)).toFloat()
+/** How large each icon in [slots] may be per unit of the ring's radius and still keep apart. */
+private fun grip(fullSize: Float, side: Float, slots: RingSlots): Float {
     // A small page lets icons crowd as close as six of the largest that fit on the usual ring, as they always could.
     val usual = side * RING_RADIUS_FRACTION
-    return spacing * maxOf(RING_ICON_FILL, minOf(fullSize, side - 2 * usual) / usual)
+    return slots.shape.spacing(slots.count) * maxOf(RING_ICON_FILL, minOf(fullSize, side - 2 * usual) / usual)
 }
 
 /** A whole turn of the ring, in radians: turned by any number of them, it shows as it always does. */

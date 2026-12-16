@@ -89,23 +89,15 @@ object ClockworkArt : ThemeArt {
     }
 
     /** A chapter ring: a track through the slots crossed by sixty minute marks, longer every fifth, clear of the discs. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
         val short = 2.5.dp.toPx()
         val long = 6.dp.toPx()
         return tickedTrack(
-            centre,
-            slots,
-            radius,
+            track,
             iconSize,
             colours,
-            minor = ticks(centre, 60, radius - short, radius + short) { it % 5 != 0 },
-            major = ticks(centre, 60, radius - long, radius + long) { it % 5 == 0 },
+            minor = track.ticks(60, -short, short) { it % 5 != 0 },
+            major = track.ticks(60, -long, long) { it % 5 == 0 },
             majorWidth = 2.dp,
         )
     }

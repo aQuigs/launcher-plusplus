@@ -83,7 +83,10 @@ private const val BACILLUS_TILT = -25f
 /** Where a bacillus's two flagella leave its tail, as shares of its thickness either side of its middle. */
 private val FLAGELLA = floatArrayOf(-0.16f, 0.16f)
 
-/** Where the specks in the petri dish lie: at which angle from the top, and how far out as a share of the ring's radius. */
+/**
+ * Where the specks in the petri dish lie: how far round from the top, in degrees, and how far out, as a share of the
+ * ring's radius on a circle, which a ring of another shape keeps from its track inward.
+ */
 private val DishRods = listOf(20f to 0.76f, 160f to 0.72f, 250f to 0.78f)
 private val DishCocci = listOf(75f to 0.74f, 205f to 0.7f, 300f to 0.76f)
 
@@ -103,21 +106,18 @@ object GermArt : ThemeArt {
     }
 
     /** A petri dish's rim round the slots, its agar faintly tinting the ring, with a few rods and cocci between them. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit {
-        val dish = minOf(radius + iconSize / 2 + 10.dp.toPx(), size.minDimension / 2 - 2.dp.toPx())
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit {
+        val radius = track.radius
+        // The dish follows the track's shape, as far out as the page has room for.
+        val dishOut = minOf(iconSize / 2 + 10.dp.toPx(), size.minDimension / 2 - 2.dp.toPx() - radius)
+        val dish = track.path(dishOut)
         val rim = Stroke(1.5.dp.toPx())
-        val shine = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
-        val shineAt = dish - 5.dp.toPx()
+        val shine = track.stretch(285f / 360, 340f / 360, dishOut - 5.dp.toPx())
+        val shineStroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
         val rodLength = 5.dp.toPx()
         val rods = Path().apply {
             DishRods.forEach { (angle, out) ->
-                val at = centre + direction(angle) * (radius * out)
+                val at = track.at(angle / 360f, radius * (out - 1))
                 val along = direction(angle + 70f) * rodLength
                 moveTo(at.x - along.x, at.y - along.y)
                 lineTo(at.x + along.x, at.y + along.y)
@@ -127,24 +127,16 @@ object GermArt : ThemeArt {
         val coccus = 2.5.dp.toPx()
         val cocci = Path().apply {
             DishCocci.forEach { (angle, out) ->
-                val at = centre + direction(angle) * (radius * out)
+                val at = track.at(angle / 360f, radius * (out - 1))
                 listOf(Offset(0f, 0f), Offset(1.7f, 0.4f), Offset(0.6f, 1.6f)).forEach { addOval(Rect(at + it * coccus, coccus)) }
             }
         }
-        val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
+        val discs = Path().apply { track.slots.forEach { addOval(Rect(it, iconSize / 2 + 3.dp.toPx())) } }
         return { glow, alpha ->
             if (alpha > 0f) {
-                drawCircle(colours.mark.copy(alpha = (0.05f + 0.04f * glow) * alpha), dish, centre)
-                drawCircle(colours.mark.copy(alpha = (0.35f + 0.35f * glow) * alpha), dish, centre, style = rim)
-                drawArc(
-                    colours.starLine.copy(alpha = (colours.starLine.alpha * 0.5f + 0.3f * glow) * alpha),
-                    195f,
-                    55f,
-                    false,
-                    centre - Offset(shineAt, shineAt),
-                    Size(shineAt * 2, shineAt * 2),
-                    style = shine,
-                )
+                drawPath(dish, colours.mark.copy(alpha = (0.05f + 0.04f * glow) * alpha))
+                drawPath(dish, colours.mark.copy(alpha = (0.35f + 0.35f * glow) * alpha), style = rim)
+                drawPath(shine, colours.starLine.copy(alpha = (colours.starLine.alpha * 0.5f + 0.3f * glow) * alpha), style = shineStroke)
                 clipPath(discs, ClipOp.Difference) {
                     drawPath(rods, colours.starLine.copy(alpha = (colours.starLine.alpha + 0.2f * glow) * alpha), style = rodWidth)
                     drawPath(cocci, DishCoccus.copy(alpha = DishCoccus.alpha * alpha))

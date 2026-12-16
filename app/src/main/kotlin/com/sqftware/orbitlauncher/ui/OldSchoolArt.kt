@@ -335,13 +335,7 @@ object OldSchoolArt : ThemeArt {
     }
 
     /** The minimap is the whole of the game's ring; nothing more is drawn round the slots. */
-    override fun CacheDrawScope.ringMarks(
-        centre: Offset,
-        slots: List<Offset>,
-        radius: Float,
-        iconSize: Float,
-        colours: RingColors,
-    ): DrawScope.(glow: Float, alpha: Float) -> Unit = { _, _ -> }
+    override fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit = { _, _ -> }
 
     override fun DrawScope.drawBackdrop(colour: Color, scrolled: Float) = Unit
 
