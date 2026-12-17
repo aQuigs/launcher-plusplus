@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,11 +39,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -54,6 +57,7 @@ import com.sqftware.orbitlauncher.domain.LauncherPage
 import com.sqftware.orbitlauncher.domain.PageContents
 import com.sqftware.orbitlauncher.domain.PageKind
 import com.sqftware.orbitlauncher.domain.PageLayout
+import com.sqftware.orbitlauncher.domain.RingShape
 import com.sqftware.orbitlauncher.domain.WIDGET_COLUMNS
 import com.sqftware.orbitlauncher.domain.edgePull
 import com.sqftware.orbitlauncher.ui.theme.LocalBoxColors
@@ -63,6 +67,7 @@ import com.sqftware.orbitlauncher.ui.theme.sidewaysScroll
 object PageEditorTags {
     const val EDITOR = "page_editor"
     const val DELETE_DIALOG = "page_delete_dialog"
+    const val SHAPE_DIALOG = "page_shape_dialog"
 
     fun page(page: LauncherPage) = "page_card_${page.id}"
 
@@ -70,11 +75,16 @@ object PageEditorTags {
 
     fun home(page: LauncherPage) = "page_home_${page.id}"
 
+    fun shape(page: LauncherPage) = "page_shape_${page.id}"
+
     fun add(atStart: Boolean) = if (atStart) "page_add_start" else "page_add_end"
 }
 
 private val CARD_WIDTH = 88.dp
 private val CARD_HEIGHT = 176.dp
+
+/** How far down its card the home page's dock is sketched, a fraction of the card's height. */
+private const val DOCK_ROW = 0.88f
 // As far as a lifted card rises and tilts out of the strip.
 private val LIFT_ROOM = 8.dp
 
@@ -88,19 +98,22 @@ private val EDGE_SPEED = 600.dp
  * adds a page of the kind picked in a dialog there, until the layout is full. Each card's house makes its page home, the
  * home page's filled in. Every page but
  * the clock's ring has an × that deletes it, at once if it is empty, else once a dialog naming what it holds has asked;
- * deleting home makes the clock's ring home again. Each change is handed to [onLayoutChange].
+ * deleting home makes the clock's ring home again. Each change is handed to [onLayoutChange]. A ring page's card is
+ * sketched in its shape, and its shapes button picks another in a dialog, handed to [onShapeChange].
  */
 @Composable
 fun PageEditor(
     layout: PageLayout,
     contentsOf: (LauncherPage) -> PageContents,
     onLayoutChange: (PageLayout) -> Unit,
+    onShapeChange: (LauncherPage, RingShape) -> Unit,
     onOpen: (LauncherPage) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var addingAtStart by remember { mutableStateOf<Boolean?>(null) }
     var deleting by remember { mutableStateOf<LauncherPage?>(null) }
+    var shaping by remember { mutableStateOf<LauncherPage?>(null) }
     val contents = remember(layout, contentsOf) { layout.pages.associateWith(contentsOf) }
     val latestLayout by rememberUpdatedState(layout)
     val latestOnLayoutChange by rememberUpdatedState(onLayoutChange)
@@ -124,7 +137,7 @@ fun PageEditor(
         "Pages",
         onClose,
         modifier.testTag(PageEditorTags.EDITOR),
-        subtitle = "In the order you swipe through them. Hold a page and drag to move it; tap one to go to it, or its house to make it home.",
+        subtitle = "In the order you swipe through them. Hold a page and drag to move it; tap one to go to it, its house to make it home, or a ring's shapes to change its shape.",
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.Gap),
@@ -153,6 +166,7 @@ fun PageEditor(
                         onOpen = { if (reorder.dragging == null) onOpen(page) },
                         onDelete = { if (held.isEmpty) onLayoutChange(layout.remove(page)) else deleting = page },
                         onMakeHome = { onLayoutChange(layout.withHome(page)) },
+                        onChooseShape = { shaping = page },
                         modifier = Modifier
                             .reorderItem(reorder, index)
                             .pointerInput(index) {
@@ -192,6 +206,20 @@ fun PageEditor(
             onDismiss = { addingAtStart = null },
         )
     }
+    shaping?.let { page ->
+        ChoiceDialog(
+            title = "${layout.label(page)}'s shape",
+            choices = RingShape.entries,
+            chosen = (contents.getValue(page) as PageContents.Ring).shape,
+            label = RingShape::label,
+            onChoose = { shape ->
+                shaping = null
+                onShapeChange(page, shape)
+            },
+            onDismiss = { shaping = null },
+            modifier = Modifier.testTag(PageEditorTags.SHAPE_DIALOG),
+        )
+    }
     deleting?.let { page ->
         DeletePageDialog(
             label = layout.label(page),
@@ -223,6 +251,7 @@ private fun PageCard(
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     onMakeHome: () -> Unit,
+    onChooseShape: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colours = MaterialTheme.colorScheme
@@ -245,32 +274,26 @@ private fun PageCard(
         ) {
             Box(Modifier.fillMaxSize()) {
                 PagePreview(contents, isClockRing, Modifier.matchParentSize())
-                IconButton(
-                    onClick = onMakeHome,
+                CardButton(
+                    Icons.Default.Home,
+                    if (home) "Home page" else "Make $label the home page",
+                    onMakeHome,
+                    Modifier.testTag(PageEditorTags.home(page)),
                     enabled = !home,
-                    modifier = Modifier.size(32.dp).testTag(PageEditorTags.home(page)),
-                ) {
-                    Icon(
-                        Icons.Default.Home,
-                        contentDescription = if (home) "Home page" else "Make $label the home page",
-                        tint = if (home) colours.onPrimary else colours.onSurfaceVariant,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .background(if (home) colours.primary else LocalBoxColors.current.floating, CircleShape)
-                            .padding(3.dp),
+                    tint = if (home) colours.onPrimary else colours.onSurfaceVariant,
+                    fill = if (home) colours.primary else LocalBoxColors.current.floating,
+                )
+                if (contents is PageContents.Ring) {
+                    CardButton(
+                        ShapeGlyph,
+                        "Change $label's shape, a ${contents.shape.label.lowercase()} now",
+                        onChooseShape,
+                        // Lifted clear of the dock the home page's sketch draws along the foot.
+                        Modifier.align(Alignment.BottomStart).padding(bottom = CARD_HEIGHT * (1 - DOCK_ROW)).testTag(PageEditorTags.shape(page)),
                     )
                 }
                 if (!isClockRing) {
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.align(Alignment.TopEnd).size(32.dp).testTag(PageEditorTags.delete(page)),
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = "Delete $label",
-                            modifier = Modifier.size(20.dp).background(LocalBoxColors.current.floating, CircleShape).padding(3.dp),
-                        )
-                    }
+                    CardButton(Icons.Default.Close, "Delete $label", onDelete, Modifier.align(Alignment.TopEnd).testTag(PageEditorTags.delete(page)))
                 }
             }
         }
@@ -296,7 +319,23 @@ private fun itemsSummary(apps: Int, folders: Int, widgets: Int): String = listOf
     counted(widgets, "widget").takeIf { widgets > 0 },
 ).joinToString(" and ")
 
-/** A sketch of a page: the ring and its slots, with home's clock and dock, the cards, or the widgets where they sit. */
+/** One of a page card's round buttons: [glyph] on a small disc of [fill]. */
+@Composable
+private fun CardButton(
+    glyph: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tint: Color = LocalContentColor.current,
+    fill: Color = LocalBoxColors.current.floating,
+) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(32.dp)) {
+        Icon(glyph, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp).background(fill, CircleShape).padding(3.dp))
+    }
+}
+
+/** A sketch of a page: the ring in its shape and its slots, with home's clock and dock, the cards, or the widgets where they sit. */
 @Composable
 private fun PagePreview(contents: PageContents, isClockRing: Boolean, modifier: Modifier = Modifier) {
     val line = MaterialTheme.colorScheme.outline
@@ -308,15 +347,13 @@ private fun PagePreview(contents: PageContents, isClockRing: Boolean, modifier: 
                 if (isClockRing) drawRoundRect(line, Offset(size.width * 0.3f, size.height * 0.1f), Size(size.width * 0.4f, 6.dp.toPx()), CornerRadius(3.dp.toPx()))
                 val centre = Offset(size.width / 2, size.height * if (isClockRing) 0.48f else 0.45f)
                 val radius = size.width * 0.34f
-                drawCircle(line, radius, centre, style = Stroke(1.dp.toPx()))
+                val track = RingTrack(contents.shape.slots(contents.slots), centre, radius)
+                drawPath(track.path(), line, style = Stroke(1.dp.toPx()))
                 drawCircle(line, radius * 0.4f, centre, style = Stroke(1.dp.toPx()))
-                repeat(contents.slots) { slot ->
-                    val angle = Math.toRadians(-90.0 + 360.0 * slot / contents.slots)
-                    drawCircle(mark, 4.dp.toPx(), centre + Offset((radius * Math.cos(angle)).toFloat(), (radius * Math.sin(angle)).toFloat()))
-                }
+                track.slots.forEach { drawCircle(mark, 4.dp.toPx(), it) }
                 if (contents.dock > 0) {
                     val step = size.width / (contents.dock + 1)
-                    repeat(contents.dock) { drawCircle(mark, 4.dp.toPx(), Offset(step * (it + 1), size.height * 0.88f)) }
+                    repeat(contents.dock) { drawCircle(mark, 4.dp.toPx(), Offset(step * (it + 1), size.height * DOCK_ROW)) }
                 }
             }
             is PageContents.Cards -> repeat(minOf(contents.cards, 6)) { card ->

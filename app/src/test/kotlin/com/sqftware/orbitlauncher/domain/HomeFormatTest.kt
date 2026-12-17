@@ -65,6 +65,18 @@ class HomeFormatTest {
     }
 
     @Test
+    fun `a folder's shape follows its pick, before its name, comes back, and a circle or an old line stores none`() {
+        val shaped = ringOf(clock, mail).newFolder(mail).pick(1, PlanetPick.Of(Planet.Saturn)).reshape(1, RingShape.Square).rename(1, "Work")
+        val unpicked = Ring(listOf(folder(clock))).reshape(0, RingShape.Triangle)
+
+        assertEquals("pkg.Clock/pkg.Clock.Main\nSaturn\u001ESquare\u001FWork\tpkg.Mail/pkg.Mail.Main", shaped.encode())
+        assertEquals(shaped, decodeRing(shaped.encode()))
+        assertEquals(unpicked, decodeRing(unpicked.encode()))
+        assertEquals("\tpkg.Clock/pkg.Clock.Main", unpicked.reshape(0, RingShape.Circle).encode())
+        assertEquals(RingShape.Circle, decodeRing("Saturn\u001FWork\tpkg.Mail/pkg.Mail.Main").folder(0)?.shape)
+    }
+
+    @Test
     fun `a shortcut whose id holds a line break or a tab cannot be stored`() {
         assertTrue(isStorable(shortcutKey("web", "da8ed822-1ea0")))
         assertFalse(isStorable(shortcutKey("web", "two\nlines")))

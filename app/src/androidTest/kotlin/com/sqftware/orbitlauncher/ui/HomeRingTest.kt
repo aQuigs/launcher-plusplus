@@ -40,6 +40,7 @@ import com.sqftware.orbitlauncher.domain.FolderLook
 import com.sqftware.orbitlauncher.domain.HomePlace
 import com.sqftware.orbitlauncher.domain.RingItem
 import com.sqftware.orbitlauncher.domain.RingShape
+import com.sqftware.orbitlauncher.domain.RingSlots
 import com.sqftware.orbitlauncher.domain.Theme
 import com.sqftware.orbitlauncher.domain.UnreadCounts
 import com.sqftware.orbitlauncher.domain.ringLayout
@@ -201,21 +202,39 @@ class HomeRingTest {
     fun iconsSitRoundTheShapeOfTheRingLayoutForIt() {
         val eight = alphabet.take(8)
         show(eight)
-        val page = compose.onRoot().getUnclippedBoundsInRoot()
-        val side = min(page.width.value, page.height.value)
 
         RingShape.entries.forEach { picked ->
             shape = picked
             compose.waitForIdle()
 
-            val laid = ringLayout(RING_ICON_SIZE.value, side, picked.slots(eight.size), RING_EDGE_MARGIN.value)
-            eight.forEachIndexed { index, app ->
-                val (dx, dy) = picked.slots(eight.size).offset(index)
-                val icon = compose.ringSlot(app).getUnclippedBoundsInRoot()
-                assertEquals("$picked: size of icon $index", laid.iconSize, icon.width.value, 1f)
-                assertEquals("$picked: icon $index across", page.middle.x + dx * laid.radius, icon.middle.x, 1f)
-                assertEquals("$picked: icon $index down", page.middle.y + dy * laid.radius, icon.middle.y, 1f)
-            }
+            assertSitRound(eight, picked.slots(eight.size), "$picked")
+        }
+    }
+
+    @Test
+    fun anOpenFolderPutsItsAppsRoundItsOwnShapeWhateverTheRings() {
+        val six = alphabet.take(6)
+        val at = HomePlace.Folder(HomePlace.Ring, 1)
+        shape = RingShape.Square
+        showItems(listOf(RingItem.App(clock), RingItem.Folder(at, six)))
+
+        RingShape.entries.forEach { picked ->
+            openFolder = RingItem.Folder(at, six, shape = picked)
+            compose.waitForIdle()
+
+            assertSitRound(six, RingSlots.folder(six.size, picked), "$picked folder")
+        }
+    }
+
+    private fun assertSitRound(apps: List<AppEntry>, slots: RingSlots, label: String) {
+        val page = compose.onRoot().getUnclippedBoundsInRoot()
+        val laid = ringLayout(RING_ICON_SIZE.value, min(page.width.value, page.height.value), slots, RING_EDGE_MARGIN.value)
+        apps.forEachIndexed { index, app ->
+            val (dx, dy) = slots.offset(index)
+            val icon = compose.ringSlot(app).getUnclippedBoundsInRoot()
+            assertEquals("$label: size of icon $index", laid.iconSize, icon.width.value, 1f)
+            assertEquals("$label: icon $index across", page.middle.x + dx * laid.radius, icon.middle.x, 1f)
+            assertEquals("$label: icon $index down", page.middle.y + dy * laid.radius, icon.middle.y, 1f)
         }
     }
 

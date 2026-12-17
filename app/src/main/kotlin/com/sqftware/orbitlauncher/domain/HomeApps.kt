@@ -73,6 +73,9 @@ data class HomeApps(val ring: Ring = Ring(), val dock: Ring = Ring()) {
     /** These home apps with the folder at [place] made the planet [pick] names. */
     fun pick(place: HomePlace.Folder, pick: PlanetPick): HomeApps = change(place.holder) { pick(place.index, pick) }
 
+    /** These home apps with the folder at [place] opening round [shape]. */
+    fun reshape(place: HomePlace.Folder, shape: RingShape): HomeApps = change(place.holder) { reshape(place.index, shape) }
+
     /** These home apps with the folder at [place] called [name] (see [Ring.rename]). */
     fun rename(place: HomePlace.Folder, name: String): HomeApps = change(place.holder) { rename(place.index, name) }
 

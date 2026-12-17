@@ -33,11 +33,15 @@ class RingSlots internal constructor(val shape: RingShape, val alongs: List<Doub
         private val folders = HashMap<Int, RingSlots>()
 
         /**
-         * An open folder's [count] apps, on a circle whatever the ring's shape: the first two either side of the top, or a
-         * lone app on top, so two sit side by side, three make a triangle on its point and four a square.
+         * An open folder's [count] apps round its [shape]. Round a circle, as its previews show them: the first two either
+         * side of the top, or a lone app on top, so two sit side by side, three make a triangle on its point and four a
+         * square. Round another shape, as a ring of that shape has them, so the icons alone show it.
          */
-        fun folder(count: Int): RingSlots = folders.getOrPut(count) {
-            RingSlots(RingShape.Circle, List(count) { (it - if (count > 1) 0.5 else 0.0) / count })
-        }
+        fun folder(count: Int, shape: RingShape = RingShape.Circle): RingSlots =
+            if (shape != RingShape.Circle) {
+                shape.slots(count)
+            } else {
+                folders.getOrPut(count) { RingSlots(RingShape.Circle, List(count) { (it - if (count > 1) 0.5 else 0.0) / count }) }
+            }
     }
 }

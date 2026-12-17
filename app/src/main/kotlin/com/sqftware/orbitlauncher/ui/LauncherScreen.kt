@@ -131,6 +131,7 @@ import com.sqftware.orbitlauncher.domain.ReorderMode
 import com.sqftware.orbitlauncher.domain.RingItem
 import com.sqftware.orbitlauncher.domain.RingPages
 import com.sqftware.orbitlauncher.domain.RingShape
+import com.sqftware.orbitlauncher.domain.RingShapes
 import com.sqftware.orbitlauncher.domain.RingSlot
 import com.sqftware.orbitlauncher.domain.RingerMode
 import com.sqftware.orbitlauncher.domain.Spin
@@ -266,7 +267,7 @@ data class HomePress(val launcherInFront: Boolean)
  * while trying it pick among its [colourways] ([onColourwaysChange]), show whether a theme that draws apps' icons its own
  * way does and flip it ([appIcons], [onAppIconsChange]),
  * show whether what the theme moves on its own (the planets and the emblem, the gears, the weather) moves and flip it ([ambientMotion],
- * [onAmbientMotionChange]) and tell whether it moves in sight ([onAmbientInSightChange]), show whether the ring names its apps and flip it ([appNames], [onAppNamesChange]), show whether a drag round the ring spins it and flip it ([ringSpin], [onRingSpinChange]), show the shape the ring's apps go round and choose another ([ringShape], [onRingShapeChange]), show the [spinStats] that every spin of the ring or a folder adds to ([onSpin], which says what records it beat and milestones it passed, each told in a toast, [onToast]), show whether the launcher comes back on the home page and flip it ([homeOnReturn], [onHomeOnReturnChange]), show whether the launcher checks for its own updates and flip it ([onCheckForUpdatesChange]), show whether the minimap shows where the user is and flip it ([whereIAm], [onShowWhereIAmChange]) and open the licence of its data ([onOpenMapLicence]), with the [minimap], the [madeUpMap] shown without one, and the phone's [heading] read where they are drawn, keep the [journal] of the user's travels ([onJournalChange]),
+ * [onAmbientMotionChange]) and tell whether it moves in sight ([onAmbientInSightChange]), show whether the ring names its apps and flip it ([appNames], [onAppNamesChange]), show whether a drag round the ring spins it and flip it ([ringSpin], [onRingSpinChange]), show the shape each ring page's apps go round and choose another in the page editor ([ringShapes], [onRingShapesChange]), show the [spinStats] that every spin of the ring or a folder adds to ([onSpin], which says what records it beat and milestones it passed, each told in a toast, [onToast]), show whether the launcher comes back on the home page and flip it ([homeOnReturn], [onHomeOnReturnChange]), show whether the launcher checks for its own updates and flip it ([onCheckForUpdatesChange]), show whether the minimap shows where the user is and flip it ([whereIAm], [onShowWhereIAmChange]) and open the licence of its data ([onOpenMapLicence]), with the [minimap], the [madeUpMap] shown without one, and the phone's [heading] read where they are drawn, keep the [journal] of the user's travels ([onJournalChange]),
  * offer the theme's scene, if it has one, and hand over how to draw it as the wallpaper ([onSetWallpaper]) once a dialog has asked,
  * restart the launcher ([onRestart]), and reset it ([onReset]) once a dialog has asked. The ring, the dock and folders
  * hold [pinnedShortcuts] as they hold apps; a [PinRequest] closes all that is open, as HOME in front does, and asks on
@@ -313,8 +314,8 @@ fun LauncherScreen(
     onAppNamesChange: (Boolean) -> Unit,
     ringSpin: Boolean,
     onRingSpinChange: (Boolean) -> Unit,
-    ringShape: RingShape,
-    onRingShapeChange: (RingShape) -> Unit,
+    ringShapes: RingShapes,
+    onRingShapesChange: (RingShapes) -> Unit,
     spinStats: SpinStats,
     onSpin: (Spin) -> SpinFeats,
     onToast: (String) -> Unit,
@@ -437,7 +438,6 @@ fun LauncherScreen(
     val latestOnAppNamesChange by rememberUpdatedState(onAppNamesChange)
     val latestRingSpin by rememberUpdatedState(ringSpin)
     val latestOnRingSpinChange by rememberUpdatedState(onRingSpinChange)
-    val latestRingShape by rememberUpdatedState(ringShape)
     val latestSpinStats by rememberUpdatedState(spinStats)
     val latestHomeOnReturn by rememberUpdatedState(homeOnReturn)
     val latestOnHomeOnReturnChange by rememberUpdatedState(onHomeOnReturnChange)
@@ -843,7 +843,7 @@ fun LauncherScreen(
     var choosingOpen by remember { mutableStateOf<ChoosingOpen?>(null) }
     var asking by remember { mutableStateOf<Asking?>(null) }
     var choosingLook by rememberSaveable { mutableStateOf(false) }
-    var choosingShape by rememberSaveable { mutableStateOf(false) }
+    var choosingFolderShape by rememberSaveable { mutableStateOf<HomePlace.Folder?>(null) }
     var showingSpinStats by rememberSaveable { mutableStateOf(false) }
     var choosingPlanet by rememberSaveable { mutableStateOf<HomePlace.Folder?>(null) }
     var renamingFolder by rememberSaveable { mutableStateOf<HomePlace.Folder?>(null) }
@@ -1054,7 +1054,7 @@ fun LauncherScreen(
                             when (option) {
                                 FolderOption.Rename -> renamingGridFolder = spot
                                 FolderOption.Remove -> changeGrid(spot.page) { remove(spot.block) }
-                                FolderOption.AddApps, FolderOption.Planet -> Unit
+                                FolderOption.AddApps, FolderOption.Planet, FolderOption.Shape -> Unit
                             }
                         },
                         onDismiss = ::closeMenu,
@@ -1087,6 +1087,7 @@ fun LauncherScreen(
                                 FolderOption.AddApps -> pickFor(folder.at)
                                 FolderOption.Rename -> renamingFolder = folder.at
                                 FolderOption.Planet -> choosingPlanet = folder.at
+                                FolderOption.Shape -> choosingFolderShape = folder.at
                                 FolderOption.Remove -> {
                                     // The next folder along inherits this slot's number, and would inherit the fading menu too.
                                     openMenu = null
@@ -1338,7 +1339,6 @@ fun LauncherScreen(
                             listOf(
                                 toggleRow("Names on the ring", latestAppNames) { latestOnAppNamesChange(it) },
                                 toggleRow("Spin the ring", latestRingSpin) { latestOnRingSpinChange(it) },
-                                MenuRow("Ring shape", end = RowEnd.Value(latestRingShape.label)) { choosingShape = true },
                                 MenuRow("Spin stats", end = RowEnd.Value(counted(latestSpinStats.spins, "spin"))) { showingSpinStats = true },
                             ),
                             listOfNotNull(
@@ -1382,9 +1382,9 @@ fun LauncherScreen(
         asking = null
         latestOnPreviewThemeChange(null)
         choosingLook = false
-        choosingShape = false
         showingSpinStats = false
         choosingPlanet = null
+        choosingFolderShape = null
         renamingFolder = null
         settingCard = null
     }
@@ -1742,7 +1742,7 @@ fun LauncherScreen(
                                                         turns = active && ambient,
                                                         names = appNames,
                                                         spin = spin,
-                                                        shape = ringShape,
+                                                        shape = ringShapes.of(page.id),
                                                         minuteOfDay = { latestMinuteOfDay },
                                                         dock = pageDock,
                                                         dockSlot = { dockRearrange.boundsOf(it, dock) },
@@ -1933,8 +1933,9 @@ fun LauncherScreen(
                 if (editingPages) {
                     PageEditor(
                         layout = layout,
-                        contentsOf = { contentsOf(it, ringPages, collectionPages, gridPages, widgetPages) },
+                        contentsOf = { contentsOf(it, ringPages, ringShapes, collectionPages, gridPages, widgetPages) },
                         onLayoutChange = onLayoutChange,
+                        onShapeChange = { page, shape -> onRingShapesChange(ringShapes.with(page.id, shape)) },
                         onOpen = { page ->
                             editingPages = false
                             scope.launch { pagerState.scrollToPage(layout.pages.indexOf(page)) }
@@ -1991,20 +1992,6 @@ fun LauncherScreen(
                         modifier = Modifier.testTag(LauncherMenuTags.LOOK_DIALOG),
                     )
                 }
-                if (choosingShape) {
-                    ChoiceDialog(
-                        title = "Ring shape",
-                        choices = RingShape.entries,
-                        chosen = ringShape,
-                        label = RingShape::label,
-                        onChoose = {
-                            choosingShape = false
-                            onRingShapeChange(it)
-                        },
-                        onDismiss = { choosingShape = false },
-                        modifier = Modifier.testTag(LauncherMenuTags.SHAPE_DIALOG),
-                    )
-                }
                 choosingPlanet?.let { folder ->
                     ChoiceDialog(
                         title = "Planet",
@@ -2017,6 +2004,20 @@ fun LauncherScreen(
                         },
                         onDismiss = { choosingPlanet = null },
                         modifier = Modifier.testTag(FolderTags.PLANET_DIALOG),
+                    )
+                }
+                choosingFolderShape?.let { folder ->
+                    ChoiceDialog(
+                        title = "Folder shape",
+                        choices = RingShape.entries,
+                        chosen = homeApps.folder(folder)?.shape ?: RingShape.Circle,
+                        label = RingShape::label,
+                        onChoose = { shape ->
+                            choosingFolderShape = null
+                            changeHomeApps { reshape(folder, shape) }
+                        },
+                        onDismiss = { choosingFolderShape = null },
+                        modifier = Modifier.testTag(FolderTags.SHAPE_DIALOG),
                     )
                 }
                 renamingFolder?.let { folder ->

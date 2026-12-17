@@ -86,6 +86,7 @@ import com.sqftware.orbitlauncher.domain.LauncherPage
 import com.sqftware.orbitlauncher.domain.PageKind
 import com.sqftware.orbitlauncher.domain.PageLayout
 import com.sqftware.orbitlauncher.domain.RingPages
+import com.sqftware.orbitlauncher.domain.RingShapes
 import com.sqftware.orbitlauncher.domain.Theme
 import com.sqftware.orbitlauncher.domain.UnreadCounts
 import com.sqftware.orbitlauncher.domain.WhereIAm
@@ -271,7 +272,7 @@ class MainActivity : ComponentActivity() {
                 var places by remember { mutableStateOf(placesStore.load()) }
                 var links by remember { mutableStateOf(linkStores.mapValues { (_, store) -> store.load() }) }
                 var ringSpin by remember { mutableStateOf(ringSpinStore.load()) }
-                var ringShape by remember { mutableStateOf(ringShapeStore.load()) }
+                var ringShapes by remember { mutableStateOf(ringShapeStore.load()) }
                 var spinStats by remember { mutableStateOf(spinStatsStore.load()) }
                 var journal by remember { mutableStateOf(journalStore.load()) }
                 var homeOnReturn by remember { mutableStateOf(homeOnReturnStore.load()) }
@@ -423,11 +424,16 @@ class MainActivity : ComponentActivity() {
                     gridPages = changed
                     gridPagesStore.save(changed)
                 }
+                fun changeRingShapes(changed: RingShapes) {
+                    ringShapes = changed
+                    ringShapeStore.save(changed)
+                }
                 // What a page no longer in the layout held goes, so no widget stays bound and no shortcut pinned for it.
                 fun keepPagesOf(layout: PageLayout) {
                     ringPages.keepingPages(layout.ids).let { if (it != ringPages) changeRingPages(it) }
                     collectionPages.keepingPages(layout.ids).let { if (it != collectionPages) changeCollectionPages(it) }
                     gridPages.keepingPages(layout.ids).let { if (it != gridPages) changeGridPages(it) }
+                    ringShapes.keepingPages(layout.ids).let { if (it != ringShapes) changeRingShapes(it) }
                     widgetHost.keepPages(layout.ids)
                 }
                 fun changeLayout(changed: PageLayout) {
@@ -530,11 +536,8 @@ class MainActivity : ComponentActivity() {
                         ringSpin = it
                         ringSpinStore.save(it)
                     },
-                    ringShape = ringShape,
-                    onRingShapeChange = {
-                        ringShape = it
-                        ringShapeStore.save(it)
-                    },
+                    ringShapes = ringShapes,
+                    onRingShapesChange = ::changeRingShapes,
                     spinStats = spinStats,
                     onSpin = {
                         val before = spinStats
