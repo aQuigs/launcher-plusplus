@@ -103,7 +103,7 @@ class GridTest {
     @Test
     fun `a grid page counts the apps in its folders, and its widgets`() {
         val page = LauncherPage("grid-1", PageKind.Grid)
-        val contents = contentsOf(page, RingPages(), CollectionPages(), GridPages(mapOf(page.id to GridPage(grid.slots))), WidgetPages(mapOf(page.id to grid.cells)))
+        val contents = contentsOf(page, RingPages(), RingShapes(), CollectionPages(), GridPages(mapOf(page.id to GridPage(grid.slots))), WidgetPages(mapOf(page.id to grid.cells)))
 
         assertEquals(PageContents.Grid(apps = 2, folders = 1, blocks = grid.cells.widgets), contents)
     }

@@ -7,10 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyAncestor
@@ -40,6 +42,7 @@ import com.sqftware.orbitlauncher.domain.FolderLook
 import com.sqftware.orbitlauncher.domain.HomePlace
 import com.sqftware.orbitlauncher.domain.RingItem
 import com.sqftware.orbitlauncher.domain.RingShape
+import com.sqftware.orbitlauncher.domain.RingSlots
 import com.sqftware.orbitlauncher.domain.Theme
 import com.sqftware.orbitlauncher.domain.UnreadCounts
 import com.sqftware.orbitlauncher.domain.ringLayout
@@ -65,6 +68,7 @@ class HomeRingTest {
     private var names by mutableStateOf(false)
     private var shape by mutableStateOf(RingShape.Circle)
     private var direction by mutableStateOf(LayoutDirection.Ltr)
+    private var squeezed by mutableStateOf<Modifier>(Modifier)
 
     private fun show(
         favourites: List<AppEntry>,
@@ -90,7 +94,7 @@ class HomeRingTest {
             Themed(theme, theme.colourways.first(), lightWallpaper = false) {
                 CompositionLocalProvider(LocalFolderStyle provides FolderStyle(folderLook), LocalLayoutDirection provides direction) {
                     val spin = rememberRingSpin()
-                    Box(Modifier.spinsRing(spin)) {
+                    Box(Modifier.spinsRing(spin).then(squeezed)) {
                         HomeRing(
                             ring = ring,
                             hint = shownHint?.let { RingHint(it, onEdit) },
@@ -198,24 +202,53 @@ class HomeRingTest {
     }
 
     @Test
+    fun aRingTooSmallForItsIconsStillDrawsInEveryTheme() {
+        squeezed = Modifier.size(20.dp)
+        show(alphabet.take(6))
+
+        Theme.entries.forEach { shown ->
+            theme = shown
+            compose.onRoot().captureToImage()
+        }
+    }
+
+    @Test
     fun iconsSitRoundTheShapeOfTheRingLayoutForIt() {
         val eight = alphabet.take(8)
         show(eight)
-        val page = compose.onRoot().getUnclippedBoundsInRoot()
-        val side = min(page.width.value, page.height.value)
 
         RingShape.entries.forEach { picked ->
             shape = picked
             compose.waitForIdle()
 
-            val laid = ringLayout(RING_ICON_SIZE.value, side, picked.slots(eight.size), RING_EDGE_MARGIN.value)
-            eight.forEachIndexed { index, app ->
-                val (dx, dy) = picked.slots(eight.size).offset(index)
-                val icon = compose.ringSlot(app).getUnclippedBoundsInRoot()
-                assertEquals("$picked: size of icon $index", laid.iconSize, icon.width.value, 1f)
-                assertEquals("$picked: icon $index across", page.middle.x + dx * laid.radius, icon.middle.x, 1f)
-                assertEquals("$picked: icon $index down", page.middle.y + dy * laid.radius, icon.middle.y, 1f)
-            }
+            assertSitRound(eight, picked.slots(eight.size), "$picked")
+        }
+    }
+
+    @Test
+    fun anOpenFolderPutsItsAppsRoundItsOwnShapeWhateverTheRings() {
+        val six = alphabet.take(6)
+        val at = HomePlace.Folder(HomePlace.Ring, 1)
+        shape = RingShape.Square
+        showItems(listOf(RingItem.App(clock), RingItem.Folder(at, six)))
+
+        RingShape.entries.forEach { picked ->
+            openFolder = RingItem.Folder(at, six, shape = picked)
+            compose.waitForIdle()
+
+            assertSitRound(six, RingSlots.folder(six.size, picked), "$picked folder")
+        }
+    }
+
+    private fun assertSitRound(apps: List<AppEntry>, slots: RingSlots, label: String) {
+        val page = compose.onRoot().getUnclippedBoundsInRoot()
+        val laid = ringLayout(RING_ICON_SIZE.value, min(page.width.value, page.height.value), slots, RING_EDGE_MARGIN.value)
+        apps.forEachIndexed { index, app ->
+            val (dx, dy) = slots.offset(index)
+            val icon = compose.ringSlot(app).getUnclippedBoundsInRoot()
+            assertEquals("$label: size of icon $index", laid.iconSize, icon.width.value, 1f)
+            assertEquals("$label: icon $index across", page.middle.x + dx * laid.radius, icon.middle.x, 1f)
+            assertEquals("$label: icon $index down", page.middle.y + dy * laid.radius, icon.middle.y, 1f)
         }
     }
 

@@ -6,17 +6,22 @@ internal const val FIELD = "\t"
 /** Parts a folder's pick from its name: a control character, which [cleanName] keeps out of every name. */
 private const val NAME = "\u001F"
 
+/** Parts a folder's pick from its shape, another such character. */
+private const val SHAPE = "\u001E"
+
 /**
  * The ring or the dock as text, one line per slot: an app is its key, and a folder is a tab followed by its keys,
  * tab-separated. No key holds a tab, so a folder is any line with one, even a folder of one app or none, and a place
  * stored before it had folders is all app lines and still reads. A folder whose planet was picked has the pick before
- * its first tab, and a named one its name after the pick and a [NAME] mark, which no cleaned name holds.
+ * its first tab, one with a shape other than a circle the shape after it and a [SHAPE] mark, and a named one its name
+ * after those and a [NAME] mark, which no cleaned name holds.
  */
 fun Ring.encode(): String = slots.joinToString(LINE) { slot ->
     when (slot) {
         is RingSlot.App -> slot.key
         is RingSlot.Folder -> {
-            val head = slot.pick.encode() + if (slot.name.isEmpty()) "" else NAME + slot.name
+            val shape = if (slot.shape == RingShape.Circle) "" else SHAPE + slot.shape.name
+            val head = slot.pick.encode() + shape + if (slot.name.isEmpty()) "" else NAME + slot.name
             slot.keys.joinToString(FIELD, prefix = head + FIELD)
         }
     }
@@ -30,7 +35,9 @@ fun decodeRing(text: String): Ring = Ring(
             RingSlot.App(line)
         } else {
             val head = fields[0].split(NAME, limit = 2)
-            RingSlot.Folder(fields.drop(1).filter(String::isNotEmpty), decodePick(head[0]), head.getOrElse(1) { "" })
+            val looks = head[0].split(SHAPE, limit = 2)
+            val shape = RingShape.entries.find { it.name == looks.getOrNull(1) } ?: RingShape.Circle
+            RingSlot.Folder(fields.drop(1).filter(String::isNotEmpty), decodePick(looks[0]), head.getOrElse(1) { "" }, shape)
         }
     },
 )

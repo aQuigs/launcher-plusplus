@@ -113,6 +113,7 @@ import com.sqftware.orbitlauncher.domain.ReorderMode
 import com.sqftware.orbitlauncher.domain.Ring
 import com.sqftware.orbitlauncher.domain.RingPages
 import com.sqftware.orbitlauncher.domain.RingShape
+import com.sqftware.orbitlauncher.domain.RingShapes
 import com.sqftware.orbitlauncher.domain.RingSlot
 import com.sqftware.orbitlauncher.domain.RingerMode
 import com.sqftware.orbitlauncher.domain.SpinStats
@@ -185,7 +186,7 @@ class LauncherScreenTest {
     private var ambientMotion by mutableStateOf(true)
     private var appNames by mutableStateOf(false)
     private var ringSpin by mutableStateOf(true)
-    private var ringShape by mutableStateOf(RingShape.Circle)
+    private var ringShapes by mutableStateOf(RingShapes())
     private var spinStats by mutableStateOf(SpinStats())
     private val toasts = mutableListOf<String>()
     private var homeOnReturn by mutableStateOf(false)
@@ -338,8 +339,8 @@ class LauncherScreenTest {
             onAppNamesChange = { appNames = it },
             ringSpin = ringSpin,
             onRingSpinChange = { ringSpin = it },
-            ringShape = ringShape,
-            onRingShapeChange = { ringShape = it },
+            ringShapes = ringShapes,
+            onRingShapesChange = { ringShapes = it },
             spinStats = spinStats,
             onSpin = {
                 val before = spinStats
@@ -1100,6 +1101,21 @@ class LauncherScreenTest {
         compose.folderSlot(0).performTouchInput { longClick() }
         compose.folderOptionsMenu().assertIsDisplayed()
         compose.onNodeWithText("Change planet").assertDoesNotExist()
+    }
+
+    @Test
+    fun theFolderMenuGivesTheFolderAShapeOfItsOwn() {
+        homeApps = HomeApps(ring = Ring(listOf(work)))
+        show()
+        compose.folderSlot(0).performTouchInput { longClick() }
+        compose.onNodeWithText("Change shape").performClick()
+        compose.onNodeWithTag(FolderTags.SHAPE_DIALOG).assertIsDisplayed()
+        compose.onNodeWithText("Circle").assertIsSelected()
+
+        compose.onNodeWithText("Triangle").performClick()
+
+        compose.onNodeWithTag(FolderTags.SHAPE_DIALOG).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(HomeApps(ring = Ring(listOf(work.copy(shape = RingShape.Triangle)))), homeApps) }
     }
 
     @Test
@@ -2680,21 +2696,6 @@ class LauncherScreenTest {
         compose.runOnIdle { assertEquals(FolderLook.Orbit, folderLook) }
         compose.longPressEmptyHomeSpace()
         compose.onNodeWithText("Folder look").assert(hasText("Moons in orbit"))
-    }
-
-    @Test
-    fun theLauncherMenusRingShapeRowShowsTheShapeAndItsDialogChangesIt() {
-        show()
-        compose.longPressEmptyHomeSpace()
-        compose.onNodeWithText("Ring shape").assert(hasText("Circle")).performClick()
-        compose.onNodeWithTag(LauncherMenuTags.SHAPE_DIALOG).assertIsDisplayed()
-
-        compose.onNodeWithText("Square").performClick()
-
-        compose.onNodeWithTag(LauncherMenuTags.SHAPE_DIALOG).assertDoesNotExist()
-        compose.runOnIdle { assertEquals(RingShape.Square, ringShape) }
-        compose.longPressEmptyHomeSpace()
-        compose.onNodeWithText("Ring shape").assert(hasText("Square"))
     }
 
     @Test

@@ -46,6 +46,7 @@ import kotlin.math.roundToInt
 object FolderTags {
     const val MENU = "folder_options"
     const val PLANET_DIALOG = "folder_planet_dialog"
+    const val SHAPE_DIALOG = "folder_shape_dialog"
     const val NAME_DIALOG = "folder_name_dialog"
     const val NAME = "folder_name"
 
@@ -60,6 +61,7 @@ enum class FolderOption(val label: String, val icon: ImageVector) {
     AddApps("Add apps", Icons.Default.Add),
     Rename("Rename", Icons.Default.Edit),
     Planet("Change planet", PlanetGlyph),
+    Shape("Change shape", ShapeGlyph),
     Remove("Remove folder", Icons.Default.Close),
 }
 

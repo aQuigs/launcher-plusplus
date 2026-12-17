@@ -5,10 +5,17 @@ sealed interface PageContents {
     val isEmpty: Boolean
 
     /**
-     * A ring page's [slots], which hold its [apps], those in its [folders] included, and the [widgets] round its ring. The
-     * home page's count the dock too, which has [dock] slots of its own.
+     * A ring page's [slots] round a ring of its [shape], which hold its [apps], those in its [folders] included, and the
+     * [widgets] round its ring. The home page's count the dock too, which has [dock] slots of its own.
      */
-    data class Ring(val slots: Int, val apps: Int, val folders: Int, val dock: Int = 0, val widgets: Int = 0) : PageContents {
+    data class Ring(
+        val slots: Int,
+        val apps: Int,
+        val folders: Int,
+        val dock: Int = 0,
+        val widgets: Int = 0,
+        val shape: RingShape = RingShape.Circle,
+    ) : PageContents {
         override val isEmpty: Boolean get() = slots == 0 && dock == 0 && widgets == 0
     }
 
@@ -28,8 +35,15 @@ sealed interface PageContents {
     }
 }
 
-/** What [page] holds of [rings], [collections], [grids] or [widgets], as its kind says; the dock is the home page's. */
-fun contentsOf(page: LauncherPage, rings: RingPages, collections: CollectionPages, grids: GridPages, widgets: WidgetPages): PageContents = when (page.kind) {
+/** What [page] holds of [rings] in their [shapes], [collections], [grids] or [widgets], as its kind says; the dock is the home page's. */
+fun contentsOf(
+    page: LauncherPage,
+    rings: RingPages,
+    shapes: RingShapes,
+    collections: CollectionPages,
+    grids: GridPages,
+    widgets: WidgetPages,
+): PageContents = when (page.kind) {
     PageKind.Ring -> {
         val held = rings.on(page.id).let { if (page == LauncherPage.Home) it else HomeApps(it.ring) }
         PageContents.Ring(
@@ -38,6 +52,7 @@ fun contentsOf(page: LauncherPage, rings: RingPages, collections: CollectionPage
             folders = (held.ring.slots + held.dock.slots).count { it is RingSlot.Folder },
             dock = held.dock.slots.size,
             widgets = widgets[page.id].widgets.count { it.id != RING_ID },
+            shape = shapes.of(page.id),
         )
     }
     PageKind.Collections -> PageContents.Cards(collections.on(page.id).cards.size)

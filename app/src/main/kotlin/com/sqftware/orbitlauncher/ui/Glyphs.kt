@@ -26,6 +26,9 @@ internal val PlanetGlyph = materialGlyph(
         "2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z",
 )
 
+/** The shape a ring or a folder's apps go round. */
+internal val ShapeGlyph = materialGlyph("Category", "M12 2l-5.5 9h11zM17.5 13a4.5 4.5 0 1 1 0 9 4.5 4.5 0 1 1 0-9zM3 13.5h8v8H3z")
+
 /** Shown where it was hidden. */
 internal val ShownGlyph = materialGlyph(
     "Visibility",

@@ -22,8 +22,9 @@ private const val RING_ICON_FILL = 0.7f
 data class RingLayout(val radius: Float, val iconSize: Float, val names: List<NameRoom> = emptyList())
 
 /**
- * Where slot [index] of a folder of [count] apps sits, among a folder's [RingSlots.folder], turned [turn]. The closed
- * folder's previews and the open folder's ring both place apps here in every theme, so up to four apps open where they were shown.
+ * Where slot [index] of a folder of [count] apps sits, among a circle folder's [RingSlots.folder], turned [turn]. The
+ * closed folder's previews and an open circle folder's ring both place apps here in every theme, so up to four apps open
+ * where they were shown.
  */
 fun folderSlotOffset(index: Int, count: Int, turn: Double = 0.0): Pair<Float, Float> = RingSlots.folder(count).offset(index, turn)
 

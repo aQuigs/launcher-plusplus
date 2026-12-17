@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,6 +19,8 @@ import com.sqftware.orbitlauncher.domain.LauncherPage
 import com.sqftware.orbitlauncher.domain.PageContents
 import com.sqftware.orbitlauncher.domain.PageKind
 import com.sqftware.orbitlauncher.domain.PageLayout
+import com.sqftware.orbitlauncher.domain.RingShape
+import com.sqftware.orbitlauncher.domain.RingShapes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,6 +33,7 @@ class PageEditorTest {
     val compose = createComposeRule()
 
     private var layout by mutableStateOf(PageLayout())
+    private var shapes by mutableStateOf(RingShapes())
     private val opened = mutableListOf<LauncherPage>()
     private var closed = false
     private val empty = LauncherPage("ring-2", PageKind.Ring)
@@ -38,13 +43,14 @@ class PageEditorTest {
             layout = layout,
             contentsOf = { page ->
                 when (page.kind) {
-                    PageKind.Ring -> if (page == LauncherPage.Home) PageContents.Ring(slots = 4, apps = 4, folders = 0) else PageContents.Ring(0, 0, 0)
+                    PageKind.Ring -> if (page == LauncherPage.Home) PageContents.Ring(slots = 4, apps = 4, folders = 0) else PageContents.Ring(0, 0, 0, shape = shapes.of(page.id))
                     PageKind.Collections -> PageContents.Cards(3)
                     PageKind.Widgets -> PageContents.Widgets(emptyList())
                     PageKind.Grid -> PageContents.Grid(0, 0, emptyList())
                 }
             },
             onLayoutChange = { layout = it },
+            onShapeChange = { page, shape -> shapes = shapes.with(page.id, shape) },
             onOpen = opened::add,
             onClose = { closed = true },
         )
@@ -104,6 +110,22 @@ class PageEditorTest {
 
         compose.runOnIdle { assertEquals(LauncherPage.Collections, layout.home) }
         compose.onNodeWithTag(PageEditorTags.home(LauncherPage.Collections)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aRingPagesShapesButtonPicksItsShapeInADialogAndOnlyRingPagesHaveOne() {
+        layout = layout.add(PageKind.Ring, atStart = false, id = empty.id)
+        show()
+        compose.onNodeWithTag(PageEditorTags.shape(LauncherPage.Collections)).assertDoesNotExist()
+        compose.onNodeWithTag(PageEditorTags.shape(LauncherPage.Widgets)).assertDoesNotExist()
+
+        compose.onNodeWithTag(PageEditorTags.shape(empty)).performScrollTo().performClick()
+        compose.onNodeWithTag(PageEditorTags.SHAPE_DIALOG).assertIsDisplayed()
+        compose.onNodeWithText("Circle").assertIsSelected()
+        compose.onNodeWithText("Square").performClick()
+
+        compose.onNodeWithTag(PageEditorTags.SHAPE_DIALOG).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(RingShapes(mapOf(empty.id to RingShape.Square)), shapes) }
     }
 
     @Test
