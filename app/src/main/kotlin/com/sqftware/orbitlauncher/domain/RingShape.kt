@@ -9,8 +9,8 @@ import kotlin.math.sin
 /**
  * The outline the ring's icons are laid round: a polygon of [sides] with its corners rounded by [corner], a share of
  * the ring's radius, and a corner on top if [pointUp], else the middle of a side. A circle is a polygon whose corners
- * are all the rounding. Every shape's corners reach the circle of the ring's radius and no farther, as that circle is
- * what they sweep when the ring spins, so the ring's radius keeps every shape inside the page however it is turned.
+ * are all the rounding. Every shape's corners reach the circle of the ring's radius and no farther, so a shape stays in
+ * the circle the rest of the launcher takes the ring to fill: inside the page, the drop zone and the spin's reach.
  */
 enum class RingShape(val label: String, private val sides: Int, private val corner: Double, private val pointUp: Boolean) {
     Circle("Circle", 4, 1.0, false),
@@ -43,12 +43,11 @@ enum class RingShape(val label: String, private val sides: Int, private val corn
 
     /**
      * Where the outline is [along] of the way round from its top, clockwise, [out] beyond it in units of the ring's
-     * radius, as a unit offset from the centre in screen axes (x right, y down), the whole shape turned [turn] radians
-     * clockwise.
+     * radius, as a unit offset from the centre in screen axes (x right, y down).
      */
-    fun at(along: Double, out: Double = 0.0, turn: Double = 0.0): Pair<Float, Float> {
+    fun at(along: Double, out: Double = 0.0): Pair<Float, Float> {
         if (this == Circle) {
-            val angle = 2 * PI * along + turn
+            val angle = 2 * PI * along
             return ((1 + out) * sin(angle)).toFloat() to (-(1 + out) * cos(angle)).toFloat()
         }
 
@@ -78,16 +77,13 @@ enum class RingShape(val label: String, private val sides: Int, private val corn
         val reach = corner + out
         val x = core * sin(vertex) + reach * outX - slide * outY
         val y = -core * cos(vertex) + reach * outY + slide * outX
-        if (turn == 0.0) return x.toFloat() to y.toFloat()
-
-        val cos = cos(turn)
-        val sin = sin(turn)
-        return (x * cos - y * sin).toFloat() to (x * sin + y * cos).toFloat()
+        return x.toFloat() to y.toFloat()
     }
 
     // Worked out once for each count, as a ring is laid out over and over at the same few.
     private val plans = HashMap<Int, RingSlots>()
     private val spacings = HashMap<Int, Float>()
+    private val spinSpacings = HashMap<Int, Float>()
 
     /**
      * The ring's [count] slots round this shape. With a slot for every corner, every corner has one, so the icons alone
@@ -122,14 +118,23 @@ enum class RingShape(val label: String, private val sides: Int, private val corn
      * slots: round corners, a slot more can spread them out, so taking the fewer too keeps an app added from growing the
      * icons. A lone slot is as far from the next as two are.
      */
-    fun spacing(count: Int): Float = spacings.getOrPut(maxOf(count, 2)) {
-        (2..maxOf(count, 2)).minOf { n ->
-            val plan = slots(n)
-            (0 until n).minOf { index ->
-                val (x0, y0) = plan.offset(index)
-                val (x1, y1) = plan.offset(index + 1)
-                hypot(x1 - x0, y1 - y0)
-            }
-        }
+    fun spacing(count: Int): Float = spacings.getOrPut(maxOf(count, 2)) { (2..maxOf(count, 2)).minOf { closest(slots(it)) } }
+
+    /**
+     * How near the nearest two slots come, per unit of the ring's radius, on the most crowded ring of up to [count] slots
+     * as a spin carries them along the outline: round a corner, nearer than along a side.
+     */
+    fun spinSpacing(count: Int): Float = if (this == Circle) spacing(count) else spinSpacings.getOrPut(maxOf(count, 2)) {
+        // The outline repeats itself every side, so carried a side's length, the slots have come as near as they will.
+        (2..maxOf(count, 2)).minOf { n -> (0 until GLIDE_STEPS).minOf { closest(slots(n).glided(it * step / GLIDE_STEPS)) } }
+    }
+
+    private fun closest(plan: RingSlots): Float = (0 until plan.count).minOf { index ->
+        val (x0, y0) = plan.offset(index)
+        val (x1, y1) = plan.offset(index + 1)
+        hypot(x1 - x0, y1 - y0)
     }
 }
+
+/** How many places along a side a spin's slots are looked at in, for how near they come: a few hundredths of a side apart. */
+private const val GLIDE_STEPS = 32

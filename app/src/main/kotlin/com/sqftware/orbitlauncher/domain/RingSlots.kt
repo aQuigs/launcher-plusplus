@@ -1,7 +1,6 @@
 package com.sqftware.orbitlauncher.domain
 
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.PI
 
 /**
  * Where a ring's slots go round a [shape]: each [alongs] of the way round from its top, clockwise, in order. The ring's
@@ -13,17 +12,15 @@ class RingSlots internal constructor(val shape: RingShape, val alongs: List<Doub
     private val offsets = alongs.map { shape.at(it) }
 
     /**
-     * Where slot [index] sits, as a unit offset from the centre, the whole shape turned [turn] radians clockwise. Past
-     * the last, slots go round again: an app arriving is placed one past the ring it has not joined yet.
+     * Where slot [index] sits, as a unit offset from the centre, carried [turn] radians' worth clockwise along the
+     * outline, which stays put: round a circle that turns it, and a whole turn brings it back to its place. Past the
+     * last, slots go round again: an app arriving is placed one past the ring it has not joined yet.
      */
-    fun offset(index: Int, turn: Double = 0.0): Pair<Float, Float> {
-        val unit = offsets[index.mod(count)]
-        if (turn == 0.0) return unit
-        val (x, y) = unit
-        val cos = cos(turn)
-        val sin = sin(turn)
-        return (x * cos - y * sin).toFloat() to (x * sin + y * cos).toFloat()
-    }
+    fun offset(index: Int, turn: Double = 0.0): Pair<Float, Float> =
+        if (turn == 0.0) offsets[index.mod(count)] else shape.at(alongs[index.mod(count)] + turn / (2 * PI))
+
+    /** These slots carried [turn] radians' worth clockwise along the outline, as [offset] carries one. */
+    fun glided(turn: Double): RingSlots = RingSlots(shape, alongs.map { it + turn / (2 * PI) })
 
     /** How far round halfway along the outline from slot [index] to the next is: across the ring from a lone slot. */
     fun between(index: Int): Double {

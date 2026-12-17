@@ -200,7 +200,9 @@ internal fun meeting(from: Float, to: Float, reached: (Float) -> Boolean): Float
 private fun grip(fullSize: Float, side: Float, slots: RingSlots): Float {
     // A small page lets icons crowd as close as six of the largest that fit on the usual ring, as they always could.
     val usual = side * RING_RADIUS_FRACTION
-    return slots.shape.spacing(slots.count) * maxOf(RING_ICON_FILL, minOf(fullSize, side - 2 * usual) / usual)
+    val apart = slots.shape.spacing(slots.count) * maxOf(RING_ICON_FILL, minOf(fullSize, side - 2 * usual) / usual)
+    // Gliding round a corner in a spin, icons come nearer than they rest: they may close up there, but never overlap.
+    return minOf(apart, slots.shape.spinSpacing(slots.count))
 }
 
 /** A whole turn of the ring, in radians: turned by any number of them, it shows as it always does. */

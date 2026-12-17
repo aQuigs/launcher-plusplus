@@ -183,8 +183,8 @@ class RingHint(val label: String, val onTap: () -> Unit)
  * goes back there. With [names], each app on the ring and in the open folder, and each folder the user named, has its
  * name under it, kept clear of its neighbours, the emblem and the ring's box. The ring, or an open folder once its apps
  * are out, shows turned as far as [spin] says, which spins it only while nothing is on the move. Now and then a spin of the
- * ring turns one of its apps into a cherry tomato for a few seconds. The ring's items go round its [shape], turning with
- * it as it spins; an open folder's always go round a circle, as its previews show them.
+ * ring turns one of its apps into a cherry tomato for a few seconds. The ring's items go round its [shape], gliding along
+ * it as it spins while the shape stays put; an open folder's always go round a circle, as its previews show them.
  */
 @Composable
 fun HomeRing(
@@ -372,10 +372,21 @@ fun HomeRing(
             .fillMaxSize()
             // Cached, so the glow and the planet moving do not lay the ring out again every frame.
             .drawWithCache {
-                fun marksFor(items: List<RingItem>, inFolder: Boolean): DrawScope.(Float, Float) -> Unit {
+                fun marksFor(items: List<RingItem>, inFolder: Boolean): DrawScope.(turn: Float, glow: Float, alpha: Float) -> Unit {
                     val (radius, iconSize) = layoutOn(size.width, size.height, items, inFolder)
-                    val track = RingTrack(slotsOf(inFolder, items.size), size.center, radius)
-                    return with(art) { ringMarks(track, iconSize, marks) }
+                    val slots = slotsOf(inFolder, items.size)
+                    fun drawnAt(turn: Float) = with(art) { ringMarks(RingTrack(slots.glided(turn.toDouble()), size.center, radius), iconSize, marks) }
+                    // A spin turns a circle, so its marks turn as drawn. Round another shape the icons glide along an
+                    // outline that stays put, so the marks are drawn again for each place a spin carries them to.
+                    if (slots.shape == RingShape.Circle) {
+                        val drawn = drawnAt(0f)
+                        return { turn, glow, alpha -> rotate(Math.toDegrees(turn.toDouble()).toFloat()) { drawn(glow, alpha) } }
+                    }
+                    var drawn = 0f to drawnAt(0f)
+                    return { turn, glow, alpha ->
+                        if (drawn.first != turn) drawn = turn to drawnAt(turn)
+                        drawn.second(this, glow, alpha)
+                    }
                 }
 
                 // The marks between icons run under the names that hang below them, so they stop short of each name,
@@ -417,17 +428,11 @@ fun HomeRing(
                     if (glow > 0f) drawCircle(marks.mark.copy(alpha = 0.08f * glow), radius = size.minDimension / 2)
                     if (centred == null) {
                         val turn = spin.turn
-                        val degrees = Math.toDegrees(turn.toDouble()).toFloat()
-                        if (nameHoles == null) {
-                            rotate(degrees) { ringMarks(glow, 1f) }
-                        } else {
-                            clipPath(nameHoles(turn), ClipOp.Difference) { rotate(degrees) { ringMarks(glow, 1f) } }
-                        }
+                        if (nameHoles == null) ringMarks(turn, glow, 1f) else clipPath(nameHoles(turn), ClipOp.Difference) { ringMarks(turn, glow, 1f) }
                     } else {
                         val drift = 1f + DRIFT * out
-                        scale(drift, drift) { ringMarks(glow, 1f - out) }
-                        val folderTurn = if (openFolder != null) spin.turn else foldTurn
-                        rotate(Math.toDegrees(folderTurn.toDouble()).toFloat()) { folderMarks?.invoke(this, glow, out * out) }
+                        scale(drift, drift) { ringMarks(0f, glow, 1f - out) }
+                        folderMarks?.invoke(this, if (openFolder != null) spin.turn else foldTurn, glow, out * out)
                     }
                 }
             },

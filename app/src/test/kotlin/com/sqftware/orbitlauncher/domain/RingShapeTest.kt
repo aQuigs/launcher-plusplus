@@ -27,7 +27,7 @@ class RingShapeTest {
     }
 
     @Test
-    fun `every shape starts straight up and reaches the circle of its radius, as far as it sweeps turning, and no farther`() {
+    fun `every shape starts straight up and reaches the circle of its radius and no farther`() {
         RingShape.entries.forEach { shape ->
             val (x, y) = shape.at(0.0)
             assertEquals("$shape top across", 0f, x, 1e-5f)
@@ -64,16 +64,14 @@ class RingShapeTest {
     }
 
     @Test
-    fun `a turn turns the whole shape and a whole turn shows it as it was`() {
+    fun `a spin carries slots along the outline, which stays put, and a whole turn brings them back`() {
+        // Eight round a square sit evenly round it, so carried an eighth of a turn's worth, each takes the next one's place.
+        val square = RingShape.Square.slots(8)
+        repeat(8) { assertEquals("square slot $it", 0f, distance(square.offset(it + 1), square.offset(it, turn = PI / 4)), 1e-5f) }
         RingShape.entries.forEach { shape ->
+            val slots = shape.slots(7)
             repeat(7) { index ->
-                val (x, y) = shape.slots(7).offset(index)
-                val (tx, ty) = shape.slots(7).offset(index, turn = PI / 2)
-                assertEquals("$shape quarter turn across", -y, tx, 1e-5f)
-                assertEquals("$shape quarter turn down", x, ty, 1e-5f)
-                val (wx, wy) = shape.slots(7).offset(index, turn = 2 * PI)
-                assertEquals(x, wx, 1e-5f)
-                assertEquals(y, wy, 1e-5f)
+                assertEquals("$shape slot $index", 0f, distance(slots.offset(index), slots.offset(index, turn = 2 * PI)), 1e-5f)
             }
         }
     }
@@ -119,6 +117,23 @@ class RingShapeTest {
         assertEquals(0.75, RingShape.Circle.slots(2).between(1), 1e-9)
         assertEquals(0.0, RingSlots.folder(4).between(0), 1e-9)
         assertEquals(0.75, RingSlots.folder(4).between(3), 1e-9)
+    }
+
+    @Test
+    fun `spin spacing is as near as slots come gliding round a corner, never grows, and is a circle's spacing`() {
+        RingShape.entries.forEach { shape ->
+            var nearest = Float.MAX_VALUE
+            (2..30).forEach { count ->
+                val slots = shape.slots(count)
+                nearest = minOf(nearest, (0 until 240).minOf { step ->
+                    val turn = 2 * PI * step / 240
+                    (0 until count).minOf { distance(slots.offset(it, turn), slots.offset(it + 1, turn)) }
+                })
+                assertEquals("$count round a $shape", nearest, shape.spinSpacing(count), 1e-3f)
+            }
+        }
+        (2..30).forEach { assertEquals(RingShape.Circle.spacing(it), RingShape.Circle.spinSpacing(it), 0f) }
+        assertTrue(RingShape.Square.spinSpacing(8) < RingShape.Square.spacing(8))
     }
 
     @Test
