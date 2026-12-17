@@ -74,8 +74,10 @@ interface ThemeArt {
 
     /**
      * Builds, once for a size, what draws the ring's marks along its [track], whatever its shape: its slots are the
-     * centres of the items, each a disc [iconSize] across, which the marks keep clear of. The drawing takes how much the
-     * ring glows as a drop target, from 0 to 1, and the alpha it is drawn at.
+     * centres of the items, each a disc [iconSize] across, which the marks keep clear of. Round a shape other than a
+     * circle it is built again for each frame of a spin, from the draw, so it reads nothing but its size and density: no
+     * state, which the draw rather than the cache would observe, and no graphics layer, which a spin would pile up. The
+     * drawing takes how much the ring glows as a drop target, from 0 to 1, and the alpha it is drawn at.
      */
     fun CacheDrawScope.ringMarks(track: RingTrack, iconSize: Float, colours: RingColors): DrawScope.(glow: Float, alpha: Float) -> Unit
 

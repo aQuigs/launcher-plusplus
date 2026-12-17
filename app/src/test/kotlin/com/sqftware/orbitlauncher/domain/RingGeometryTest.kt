@@ -113,6 +113,7 @@ class RingGeometryTest {
                         val (nx, ny) = slots[(i + 1) % count]
                         if (count > 1) assertTrue("$what: $i overlaps the next", hypot(nx - x, ny - y) >= size - 1e-3f)
                     }
+                    if (count > 1) assertTrue("$what: icons overlap gliding", shape.spinSpacing(count) * radius >= size - 1e-3f)
                 }
             }
         }

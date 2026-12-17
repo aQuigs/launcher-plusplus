@@ -27,6 +27,19 @@ class RingTrack(private val plan: RingSlots, val centre: Offset, val radius: Flo
     fun at(along: Float, out: Float = 0f): Offset =
         shape.at(along.toDouble(), (out / radius).toDouble()).let { (x, y) -> centre + Offset(x, y) * radius }
 
+    /**
+     * The slots joined in turn, as a constellation joins its stars: straight round a circle, and along the outline round
+     * any other shape, so the line keeps to the shape, which holds still as a spin carries the slots along it.
+     */
+    fun joined(): Path = if (shape != RingShape.Circle) path() else Path().apply {
+        slots.forEachIndexed { index, slot -> if (index == 0) moveTo(slot.x, slot.y) else lineTo(slot.x, slot.y) }
+        close()
+    }
+
+    /** Halfway along the line [joined] draws from slot [index] to the next. */
+    fun halfway(index: Int): Offset =
+        if (shape == RingShape.Circle) (slots[index] + slots[(index + 1) % slots.size]) / 2f else at(between(index))
+
     /** Straight out from the track [along] of the way round, a pixel long. */
     fun outward(along: Float): Offset = at(along, 1f) - at(along)
 
