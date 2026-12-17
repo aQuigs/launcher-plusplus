@@ -90,10 +90,7 @@ object SpaceArt : ThemeArt {
             }
         }
         val lineStroke = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round)
-        val lines = Path().apply {
-            slots.forEachIndexed { index, star -> if (index == 0) moveTo(star.x, star.y) else lineTo(star.x, star.y) }
-            close()
-        }
+        val lines = track.joined()
         // Glass the wallpaper shows through.
         val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2)) } }
         return { glow, alpha ->

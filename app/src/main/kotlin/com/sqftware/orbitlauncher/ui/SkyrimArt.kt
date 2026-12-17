@@ -95,10 +95,7 @@ object SkyrimArt : HudArt(SkyrimHud, Snowfall) {
         val slots = track.slots
         val line = Stroke(1.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         val discs = Path().apply { slots.forEach { addOval(Rect(it, iconSize / 2)) } }
-        val lines = Path().apply {
-            slots.forEachIndexed { i, star -> if (i == 0) moveTo(star.x, star.y) else lineTo(star.x, star.y) }
-            close()
-        }
+        val lines = track.joined()
         val starSide = 2.5.dp.toPx()
         // Kept on the page, which a crowded ring reaches nearly to the edge of.
         fun reach(share: Float) = min(radius * share, size.minDimension / 2 - 3 * starSide)
@@ -115,7 +112,7 @@ object SkyrimArt : HudArt(SkyrimHud, Snowfall) {
         }
         val sparkles = Path().apply {
             branchEnds.forEach { addPath(sparkle(it, starSide * 1.6f)) }
-            slots.indices.forEach { i -> addPath(sparkle((slots[i] + slots[(i + 1) % slots.size]) / 2f, starSide * 1.6f)) }
+            slots.indices.forEach { i -> addPath(sparkle(track.halfway(i), starSide * 1.6f)) }
         }
         val sky = Random(FIELD_SEED)
         val field = List(FIELD_STARS) {
