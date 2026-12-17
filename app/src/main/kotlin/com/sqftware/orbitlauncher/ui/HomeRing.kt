@@ -374,6 +374,9 @@ fun HomeRing(
             .drawWithCache {
                 fun marksFor(items: List<RingItem>, folder: RingItem.Folder?): DrawScope.(turn: Float, glow: Float, alpha: Float) -> Unit {
                     val (radius, iconSize) = layoutOn(size.width, size.height, items, folder)
+                    // A box too small for any icon, as one can be for a frame, has no ring to mark, and marks sized by the
+                    // icons, like Skyrim's glows, cannot be drawn at no size.
+                    if (iconSize <= 0f) return { _, _, _ -> }
                     val slots = slotsOf(folder, items.size)
                     fun drawnAt(turn: Float) = with(art) { ringMarks(RingTrack(slots.glided(turn.toDouble()), size.center, radius), iconSize, marks) }
                     // A spin turns a circle, so its marks turn as drawn. Round another shape the icons glide along an

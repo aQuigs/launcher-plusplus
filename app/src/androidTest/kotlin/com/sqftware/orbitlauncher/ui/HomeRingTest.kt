@@ -7,10 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyAncestor
@@ -66,6 +68,7 @@ class HomeRingTest {
     private var names by mutableStateOf(false)
     private var shape by mutableStateOf(RingShape.Circle)
     private var direction by mutableStateOf(LayoutDirection.Ltr)
+    private var squeezed by mutableStateOf<Modifier>(Modifier)
 
     private fun show(
         favourites: List<AppEntry>,
@@ -91,7 +94,7 @@ class HomeRingTest {
             Themed(theme, theme.colourways.first(), lightWallpaper = false) {
                 CompositionLocalProvider(LocalFolderStyle provides FolderStyle(folderLook), LocalLayoutDirection provides direction) {
                     val spin = rememberRingSpin()
-                    Box(Modifier.spinsRing(spin)) {
+                    Box(Modifier.spinsRing(spin).then(squeezed)) {
                         HomeRing(
                             ring = ring,
                             hint = shownHint?.let { RingHint(it, onEdit) },
@@ -195,6 +198,17 @@ class HomeRingTest {
             val top = compose.ringSlot(alphabet[0]).getUnclippedBoundsInRoot()
             assertEquals("the size of $count icons", expected.iconSize, top.width.value, 1f)
             assertEquals("the radius of $count icons", expected.radius, (page.top + page.bottom - top.top - top.bottom).value / 2, 1f)
+        }
+    }
+
+    @Test
+    fun aRingTooSmallForItsIconsStillDrawsInEveryTheme() {
+        squeezed = Modifier.size(20.dp)
+        show(alphabet.take(6))
+
+        Theme.entries.forEach { shown ->
+            theme = shown
+            compose.onRoot().captureToImage()
         }
     }
 
