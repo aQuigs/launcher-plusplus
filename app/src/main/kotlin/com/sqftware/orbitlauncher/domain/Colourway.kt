@@ -32,4 +32,7 @@ enum class Colourway(val label: String) {
     Nord("Nord"),
     Phosphor("Phosphor"),
     Vice("Vice"),
+    Evergreen("Evergreen"),
+    WinterNight("Winter night"),
+    CandyCane("Candy cane"),
 }

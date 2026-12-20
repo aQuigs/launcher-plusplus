@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.sqftware.orbitlauncher.domain.CardColour
 import com.sqftware.orbitlauncher.domain.Colourway
+import com.sqftware.orbitlauncher.domain.Theme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -110,10 +111,25 @@ class LauncherColorsTest {
         }
     }
 
+    // The system calls the village dark, so a plain collection card lays the night's pale text over it.
+    @Test
+    fun `a plain card's text reads over the snowy village's sky and hills`() {
+        val christmas = Theme.Christmas.colourways.map { lookOf(it, lightWallpaper = false) }
+        christmas.forEach { look ->
+            (VillageSky + VillageHills).forEach { ground ->
+                val card = look.cardTints.of(CardColour.Plain).compositeOver(ground)
+                listOf(look.colors.onSurface to 4.5f, look.colors.onSurfaceVariant to 3f).forEach { (text, least) ->
+                    val reads = contrast(text, card)
+                    assertTrue("$text over $ground: $reads", reads >= least)
+                }
+            }
+        }
+    }
+
     // 3:1 is the WCAG floor for a control's edge; either scheme may be showing, so it cannot lean on the scheme's colours.
     @Test
     fun `a folder's edge stands out on a white and on a black wallpaper`() {
-        listOf(FolderEdge, DialEdge, GearCog, ChartEdge, GardenEdge, InkEdge, Membrane, PaperEdge, CrystalEdge, CoreEdge).forEach { edge ->
+        listOf(FolderEdge, DialEdge, GearCog, ChartEdge, GardenEdge, InkEdge, Membrane, PaperEdge, CrystalEdge, CoreEdge, OrnamentEdge).forEach { edge ->
             listOf(Color.White, Color.Black).forEach { wallpaper ->
                 val best = listOf(edge.outer, edge.inner).maxOf { contrast(it.compositeOver(wallpaper), wallpaper) }
                 assertTrue("edge on $wallpaper: $best", best >= 3f)

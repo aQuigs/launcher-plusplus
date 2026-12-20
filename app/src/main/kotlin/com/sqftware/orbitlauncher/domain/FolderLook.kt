@@ -100,6 +100,15 @@ enum class FolderLook(val label: String) {
 
     /** A dark disc, its previews on it, opening into a weapon wheel of tiles with its name in the middle. */
     WeaponWheel("Weapon wheel"),
+
+    /** A glass ornament hung from its gold cap, its previews on it. */
+    Ornament("Ornament"),
+
+    /** A wrapped gift tied with a ribbon, its previews where the ribbon crosses. */
+    Gift("Gift"),
+
+    /** A peppermint in its twisted wrapper, its stripes turning slowly round its previews. */
+    Peppermint("Peppermint"),
 }
 
 /**
@@ -110,12 +119,13 @@ fun FolderLook.moves(folders: Boolean, planets: Collection<Planet>) = when (this
     FolderLook.SolarSystem -> planets.any(Planet::moves)
     FolderLook.Orbit, FolderLook.Gear, FolderLook.Globe, FolderLook.KoiPond, FolderLook.InkDrop,
     FolderLook.Bacillus, FolderLook.Virus, FolderLook.Cell, FolderLook.Pinwheel, FolderLook.Octahedron,
-    FolderLook.WireSphere, FolderLook.Orb -> folders
+    FolderLook.WireSphere, FolderLook.Orb, FolderLook.Peppermint -> folders
     FolderLook.Rim, FolderLook.Ringed, FolderLook.Plain, FolderLook.SubDial, FolderLook.Island, FolderLook.FoldedMap,
     FolderLook.Stone, FolderLook.Moss, FolderLook.Enso, FolderLook.Seal,
     FolderLook.FoldedSquare, FolderLook.Envelope,
     FolderLook.Cube, FolderLook.Geode, FolderLook.HexCell, FolderLook.Items, FolderLook.Shield,
-    FolderLook.VaultDoor, FolderLook.BottleCap, FolderLook.WeaponWheel -> false
+    FolderLook.VaultDoor, FolderLook.BottleCap, FolderLook.WeaponWheel,
+    FolderLook.Ornament, FolderLook.Gift -> false
 }
 
 /** The planets of the [FolderLook.SolarSystem] look, in order from the Sun. Pluto counts. Those that [move] turn with the sky. */
