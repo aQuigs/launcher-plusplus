@@ -303,6 +303,7 @@ private fun artOf(theme: Theme): ThemeArt = when (theme) {
     Theme.Skyrim -> SkyrimArt
     Theme.Fallout -> FalloutArt
     Theme.Gta -> GtaArt
+    Theme.Christmas -> ChristmasArt
 }
 
 val LocalThemeArt = staticCompositionLocalOf<ThemeArt> { SpaceArt }

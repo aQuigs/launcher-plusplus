@@ -147,6 +147,9 @@ private fun paletteOf(colourway: Colourway): Palette = when (colourway) {
     Colourway.Nord -> SkyrimPalette
     Colourway.Phosphor -> FalloutPalette
     Colourway.Vice -> GtaPalette
+    Colourway.Evergreen -> ChristmasPalette
+    Colourway.WinterNight -> ChristmasWinterNight
+    Colourway.CandyCane -> ChristmasCandyCane
 }
 
 val LocalRingColors = staticCompositionLocalOf { lookOf(Colourway.Midnight, lightWallpaper = false).ring }

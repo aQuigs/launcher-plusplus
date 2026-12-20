@@ -49,6 +49,27 @@ internal fun cogPath(centre: Offset, outer: Float, root: Float, teeth: Int): Pat
     close()
 }
 
+/** A closed path through [corners], given in unit lengths about [centre] and scaled by [reach]. */
+internal fun polygon(centre: Offset, reach: Float, corners: List<Offset>): Path = Path().apply { addPolygon(centre, reach, corners) }
+
+/** Adds a [polygon] to this path, for one redrawn each frame into the same path. */
+internal fun Path.addPolygon(centre: Offset, reach: Float, corners: List<Offset>) {
+    corners.forEachIndexed { index, corner ->
+        val at = centre + corner * reach
+        if (index == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y)
+    }
+    close()
+}
+
+/** A five-pointed star of [radius] round the origin, a point up. */
+internal fun starPath(radius: Float): Path = Path().apply {
+    for (point in 0 until 10) {
+        val at = direction(point * 36f) * if (point % 2 == 0) radius else radius * 0.45f
+        if (point == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y)
+    }
+    close()
+}
+
 /**
  * A ring's marks for a theme whose ring is a dial's scale: its [track], crossed by [minor] and [major] marks, all kept
  * clear of the slots' discs [iconSize] across. They brighten as the ring glows, as [ThemeArt.ringMarks] asks.

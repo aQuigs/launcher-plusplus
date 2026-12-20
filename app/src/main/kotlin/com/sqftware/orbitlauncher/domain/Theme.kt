@@ -74,6 +74,11 @@ enum class Theme(
         goal = "waypoint",
         guidesToQuest = true,
     ),
+    Christmas(
+        "Christmas",
+        listOf(FolderLook.Ornament, FolderLook.Gift, FolderLook.Peppermint),
+        listOf(Colourway.Evergreen, Colourway.WinterNight, Colourway.CandyCane),
+    ),
     ;
 
     /** Whether the theme draws apps' icons its own way, which the user may turn off. */

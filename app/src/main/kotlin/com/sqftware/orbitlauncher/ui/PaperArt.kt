@@ -64,6 +64,9 @@ private val Crane = listOf(
 /** Which of the crane's folds are its wings, the far one and the near one, each with its tip second. */
 private val CraneWings = setOf(0, 6)
 
+/** A wing's corners with its tip, the second of them, [raised] that share of its height. */
+private fun List<Offset>.withTip(raised: Float) = mapIndexed { index, corner -> if (index == 1) corner.copy(y = corner.y * raised) else corner }
+
 /**
  * Origami: the emblem is a paper crane beating its wings, the ring a length of washi tape, folders are folded squares,
  * envelopes or pinwheels spinning in a breeze, and the drawer is paper creased on the diagonal.
@@ -86,7 +89,7 @@ object PaperArt : ThemeArt {
                         // Its wings from raised to nearly level, the body lifting on each downstroke.
                         val raised = 0.6f + 0.4f * cos(beat)
                         CraneWings.forEach { wing ->
-                            folds[wing].first.apply { rewind(); addPolygon(middle, reach, Crane[wing].first, raised) }
+                            folds[wing].first.apply { rewind(); addPolygon(middle, reach, Crane[wing].first.withTip(raised)) }
                         }
                         translate(top = -reach * 0.06f * sin(beat)) {
                             folds.forEach { (fold, light) ->
@@ -163,29 +166,6 @@ private class Creases(density: Density, size: Size) {
     }
 }
 
-/** A closed path through [corners], given in unit lengths about [centre] and scaled by [reach]. */
-private fun polygon(centre: Offset, reach: Float, corners: List<Offset>) = Path().apply { addPolygon(centre, reach, corners) }
-
-/** [corners] round [centre] at [reach], the second of them, a wing's tip, [raised] that share of its height. */
-private fun Path.addPolygon(centre: Offset, reach: Float, corners: List<Offset>, raised: Float = 1f) {
-    corners.forEachIndexed { index, corner ->
-        val at = centre + Offset(corner.x, if (index == 1) corner.y * raised else corner.y) * reach
-        if (index == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y)
-    }
-    close()
-}
-
-/** The two lines a folded paper is edged in, so it shows on any patch of the wallpaper. */
-private class Edging(density: Density) {
-    val outer = Stroke(with(density) { 3.dp.toPx() })
-    val inner = Stroke(with(density) { 1.dp.toPx() })
-}
-
-private fun DrawScope.edged(shape: Path, edging: Edging) {
-    drawPath(shape, PaperEdge.outer, style = edging.outer)
-    drawPath(shape, PaperEdge.inner, style = edging.inner)
-}
-
 /** A square on its point, reaching a little past the item, its top point folded down in front. */
 private fun Modifier.foldedSquare(): Modifier = drawWithCache {
     val reach = size.minDimension / 2 * 1.2f
@@ -195,7 +175,7 @@ private fun Modifier.foldedSquare(): Modifier = drawWithCache {
     val square = polygon(centre, reach, listOf(creaseLeft, creaseRight, Offset(1f, 0f), Offset(0f, 1f), Offset(-1f, 0f)))
     val flap = polygon(centre, reach, listOf(creaseLeft, creaseRight, Offset(0f, -0.4f)))
     val cast = 2.dp.toPx()
-    val edging = Edging(this)
+    val edging = Edging(this, PaperEdge)
     onDrawBehind {
         translate(cast, cast) { drawPath(square, FoldShadow) }
         drawPath(square, PaperLight)
@@ -229,7 +209,7 @@ private fun Modifier.envelope(): Modifier = drawWithCache {
         close()
     }
     val cast = 3.dp.toPx()
-    val edging = Edging(this)
+    val edging = Edging(this, PaperEdge)
     onDrawBehind {
         translate(cast, cast) { drawPath(outline, FoldShadow) }
         drawPath(outline, EnvelopePaper)
@@ -258,7 +238,7 @@ private fun Modifier.pinwheel(minutes: () -> Float): Modifier = drawWithCache {
         blades.addPath(blade)
     }
     val disc = Path().apply { addOval(Rect(centre, size.minDimension / 2 * PINWHEEL_DISC)) }
-    val edging = Edging(this)
+    val edging = Edging(this, PaperEdge)
     onDrawBehind {
         rotate(minutes() * 6f * SPINS_PER_HOUR) {
             drawPath(coral, PaperMid)

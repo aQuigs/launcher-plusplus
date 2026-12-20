@@ -70,7 +70,7 @@ internal class Drift(
     val phase = DoubleArray(count) { random.nextDouble() * 2 * PI }
 }
 
-/** Snow in the northern game's mountains: flakes falling gently on a light wind, and mist rolling low. */
+/** Snow, in the northern game's mountains and on Christmas Eve: flakes falling gently on a light wind, and mist rolling low. */
 internal val Snowfall = Drift(
     count = 90, seed = 1_042, nearRadius = 2.6.dp, nearFall = 70.dp, farShare = 0.35f, wind = 0.25f, sway = 10.dp,
     mote = Snowflake, edge = SnowEdge, bank = MistBank, crossings = 40,

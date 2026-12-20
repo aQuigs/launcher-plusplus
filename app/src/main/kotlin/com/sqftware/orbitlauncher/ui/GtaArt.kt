@@ -65,8 +65,6 @@ import com.sqftware.orbitlauncher.ui.theme.WheelTile
 import com.sqftware.orbitlauncher.ui.theme.WheelVeil
 import com.sqftware.orbitlauncher.ui.theme.legible
 import com.sqftware.orbitlauncher.ui.theme.typographyIn
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** The minimap's screen: how much wider than tall it is, and how round its corners are, as a share of its height. */
 private const val MAP_ASPECT = 1.8f
@@ -265,18 +263,6 @@ private fun WantedLevel(stars: Int, modifier: Modifier) {
                 }
             },
     )
-}
-
-/** A five-pointed star of [radius] round the origin, a point up. */
-private fun starPath(radius: Float) = Path().apply {
-    val inner = radius * 0.45f
-    for (point in 0 until 10) {
-        val r = if (point % 2 == 0) radius else inner
-        val angle = Math.toRadians(-90.0 + point * 36.0)
-        val at = Offset((r * cos(angle)).toFloat(), (r * sin(angle)).toFloat())
-        if (point == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y)
-    }
-    close()
 }
 
 /**

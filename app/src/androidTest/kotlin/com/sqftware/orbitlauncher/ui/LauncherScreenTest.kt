@@ -2739,7 +2739,7 @@ class LauncherScreenTest {
         val chip = centreOf(compose.onNodeWithText("Space"))
 
         // Right first, from the start of the row, where it has nothing to scroll; then left past its end.
-        listOf(1f, -1f, -1f, -1f, -1f).forEach { direction ->
+        listOf(1f, -1f, -1f, -1f, -1f, -1f, -1f).forEach { direction ->
             compose.onRoot().performTouchInput {
                 down(chip)
                 repeat(10) { moveBy(Offset(direction * width / 20f, 0f)) }
@@ -2749,7 +2749,7 @@ class LauncherScreenTest {
         }
 
         assertSettledOn(LauncherPage.Home)
-        compose.onNodeWithText("Green core").assertIsDisplayed()
+        compose.onNodeWithText(Theme.entries.last().label).assertIsDisplayed()
     }
 
     @Test
